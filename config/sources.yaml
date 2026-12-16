@@ -52,6 +52,18 @@
   tier: 1
   enabled: true
 
+- name: "Google News: brewery headlines"
+  url: "https://news.google.com/rss/search?q=arkansas+(intitle:brewing+OR+intitle:brewery+OR+intitle:taproom+OR+intitle:brewpub)+when:14d&hl=en-US&gl=US&ceid=US:en"
+  tier: 1
+  enabled: true
+
+# Breweries whose headlines often skip the word "brewery". Keep the list short and
+# distinctive: names like Bubba's, Foxglove or Fort Smith flood it with unrelated news.
+- name: "Google News: brewery names"
+  url: "https://news.google.com/rss/search?q=(intitle:%22Diamond+Bear%22+OR+intitle:SQZBX+OR+intitle:%22Lost+Forty%22+OR+intitle:%22Moody+Brews%22+OR+intitle:%22Point+Remove%22+OR+intitle:%22Fossil+Cove%22+OR+intitle:Gotahold)+(brewery+OR+brewing+OR+taproom+OR+beer)+arkansas+when:14d&hl=en-US&gl=US&ceid=US:en"
+  tier: 1
+  enabled: true
+
 # --- National trade press (in only when it moves Arkansas) ---
 
 - name: Brewbound
