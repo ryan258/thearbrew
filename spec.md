@@ -16,7 +16,7 @@ Include statewide beer business and culture. National developments need a plausi
 
 ### 2.1 Selection
 
-Use a rolling 14-day publication window. A valid pinned parent wins, otherwise lead with the highest-impact reported story from the past 72 hours or, failing that, the full window. Break ties by recency. With no eligible reported lead and no pin, retain the prior edition and expose the failure. Select up to ten others per column by impact, limiting impact-1 filler to the first three slots. Display newest first. Trim the lowest-ranked item from the fullest column until generated HTML fits 50,000 bytes.
+Use a rolling 14-day publication window. A valid pinned parent wins, otherwise lead with the highest-impact reported story from the past 72 hours or, failing that, the full window. Break ties by recency. With no eligible reported lead and no pin, retain the prior edition and expose the failure. Still commit what the run decided: history, rejected IDs, and the classified stories themselves, held in data/held.json until a later run can publish them, so no item is sent to the model twice. Select up to ten others per column by impact, limiting impact-1 filler to the first three slots. Display newest first. Trim the lowest-ranked item from the fullest column until generated HTML fits 50,000 bytes.
 
 ### 2.2 Coverage
 
@@ -32,7 +32,7 @@ Reported means attributed, not independently verified. Preserve original feed ti
 
 ### 4.2 Headline gate
 
-Use the original when valid. Require 15–95 characters and reject trailing ellipsis, question/exclamation marks, sensational terms and all-cap words of five or more letters except recognized names including SQZBX and NEIPA. Allow conservative case and punctuation cleanup. Reject semantic rewrites, including substituted first words, changed actions, negation and quantities. Retry failed classifications once within the call limit. Omit invalid individual stories without losing valid siblings.
+Use the original when valid. Length never disqualifies a source headline: keep it whole up to 300 characters and cut a longer one at a word boundary. Reject trailing ellipsis, question/exclamation marks, sensational terms and all-cap words of five or more letters except recognized names including SQZBX and NEIPA. Allow conservative case and punctuation cleanup. Reject semantic rewrites, including substituted first words, changed actions, negation and quantities. Retry failed classifications once within the call limit. Omit invalid individual stories without losing valid siblings.
 
 ## 5. Data
 
@@ -50,7 +50,7 @@ Ryan owns config/me.yaml, data/feedback.json and data/hidden.json. Less hides an
 
 ### 7.2 Refresh
 
-Serialize refresh, render and restore using data/.build.lock. Hold data/.lock only for local consistency and recovery, never for feed or model calls. Reconcile reader changes before publication. Record per-source outcomes and counts, model/call usage, reported cost when available, and final outcome for scheduled, web and CLI attempts. Treat empty answers and incomplete coverage explicitly. Default maximum 12 model calls per run including retries, batches of 40. A call ceiling is not a dollar guarantee. No live calls for render, sample, status, doctor, backup or restore.
+Serialize refresh, render and restore using data/.build.lock. Hold data/.lock only for local consistency and recovery, never for feed or model calls. Reconcile reader changes before publication. Record per-source outcomes and counts, model/call usage, reported cost when available, and final outcome for scheduled, web and CLI attempts. Treat empty answers and incomplete coverage explicitly. Pause between feeds on the same host and retry a rate-limited (429) feed once. Count each source's consecutive failed runs and name any source at three or more wherever refresh health is shown. Default maximum 12 model calls per run including retries, batches of 40. A call ceiling is not a dollar guarantee. No live calls for render, sample, status, doctor, backup or restore.
 
 ### 7.2.1 Local actions
 
@@ -58,15 +58,15 @@ Reader changes rebuild from saved stories, preserving the original fetch time. R
 
 ### 7.4 Schedule
 
-Local launchd refresh at 06:30, 12:30 and 17:30. Show the last successful edition separately from a running, failed or partial attempt. Provide arb status and arb doctor.
+Local launchd refresh at 06:30, 12:30 and 17:30. Show the last successful edition separately from a running, failed or partial attempt. Provide arb status and arb doctor. A refresh that exits with a failure posts a local macOS notification, as does the first success afterwards. Commands that open a page first check that the server answers and otherwise name the command to start it.
 
 ### 7.5 Server
 
-Loopback only. Validate form origin and size. Provide a missing-edition recovery view, a synthetic read-only sample and a deliberate refresh action. Support Less, More, Undo, settings, source toggles and re-rate. No automatic paid call on first visit.
+Loopback only. Refuse any request whose Host is not localhost or 127.0.0.1 on the serving port, before reading state. Validate form origin and size. Provide a missing-edition recovery view, a synthetic read-only sample and a deliberate refresh action. Support Less, More, Undo, settings, source toggles and re-rate. No automatic paid call on first visit.
 
 ## 8. Recovery
 
-Use a restrictive local rollback journal covering reader state and generated outputs. Recover interrupted changes before another cooperating reader or writer proceeds. Preserve last-good recovery independently of current output. Provide private local backup, preview, validated explicit restore and pre-restore safety copy. Restore only known state files, never credentials or executable code. Preserve original fetch time. Record failures without replacing a good edition.
+Use a restrictive local rollback journal covering reader state and generated outputs. Recover interrupted changes before another cooperating reader or writer proceeds. Preserve last-good recovery independently of current output. Provide private local backup, preview, validated explicit restore and pre-restore safety copy. An unreadable edition never blocks taking a backup or a history-only restore. The first refresh of each local day takes an automatic snapshot before fetching, keeping the newest 30 and never pruning manual or safety copies. When ARB_BACKUP_DIR names an existing folder, copy the newest automatic snapshot there and keep 30. A backup failure is notified and does not stop the refresh. Never create a missing ARB_BACKUP_DIR, which may be an unmounted drive, and never replace good snapshots with one of a damaged archive. Restore only known state files, never credentials or executable code. Preserve original fetch time. Record failures without replacing a good edition.
 
 ## 9. Verification and boundaries
 
@@ -80,7 +80,7 @@ Keep the 14-day wire and existing JSON/reader keys. SQLite in data/history.sqlit
 
 ### 10.2 Identities and corrections
 
-Distinguish an organization, its aliases, owner and brands, and each physical site with city and county. Preserve separate tenants and ambiguous names. Allow manual association and correction. Treat a report as unreviewed until a reader assigns a stage. Store event kind, stage, jurisdiction, occurrence and effective dates, evidence and uncertainties separately. An opening requires a reviewed operating site and supporting evidence. Count distinct confirmed sites, never headlines or permit applications. Link follow-up reports to the same event and preserve the original records. Support undo and retain the timeline and reason for corrections. Apply explicit headline corrections to the local wire and RSS without changing the underlying source record, private notes or provider input. Corrections persist across builds.
+Distinguish an organization, its aliases, owner and brands, and each physical site with city and county. Preserve separate tenants and ambiguous names. Allow manual association and correction. Treat a report as unreviewed until a reader assigns a stage. Store event kind, stage, jurisdiction, occurrence and effective dates, evidence and uncertainties separately. An opening requires a reviewed operating site and supporting evidence. Count distinct confirmed sites, never headlines or permit applications. Link follow-up reports to the same event and preserve the original records. Support undo, stepping back one review per use, and retain the timeline and reason for corrections. Apply explicit headline corrections to the local wire and RSS without changing the underlying source record, private notes or provider input. Corrections persist across builds.
 
 ### 10.3 Daily use
 
@@ -108,7 +108,7 @@ Surface rule reports from the wire even before manual review. Track jurisdiction
 
 ### 11.4 Watch and act
 
-Allow direct following of an event or organization and reusable text watches for businesses, distributors, subjects or places. Match linked coverage and show why each matched. Unfollow and restore without losing history. Keep watches independent of preferences and Caught up. Persist one editable follow-up per event with category, account, reason, next action, due date, outcome and status. Offer one-action defaults, snooze, complete and reopen. Changing a stage updates the linked record without contacting anybody or converting a prospect into a sale. Show deadlines separately from snoozable tasks. Keep research, watches and tasks private in existing SQLite snapshots. Browsing and exporting never change state.
+Allow direct following of an event or organization and reusable text watches for businesses, distributors, subjects or places. Match whole words or phrases in linked coverage, never fragments of a word, and show why each matched. Unfollow and restore without losing history. Keep watches independent of preferences and Caught up. Persist one editable follow-up per event with category, account, reason, next action, due date, outcome and status. Offer one-action defaults, snooze, complete and reopen. Changing a stage updates the linked record without contacting anybody or converting a prospect into a sale. Show deadlines separately from snoozable tasks. Keep research, watches and tasks private in existing SQLite snapshots. Browsing and exporting never change state.
 
 ### 11.5 Weekly brief
 
@@ -126,7 +126,7 @@ Keep the scheduled wire unchanged. An explicit arb sync fetches bounded public r
 
 ### 12.2 Research inbox
 
-Start with Arkansas ABC weekly applications and monthly permit changes. Keep business fields, identifiers, county where available and source pages. Exclude individual applicant data. Separate active permit lookups, board dispositions, legislative steps, municipal and county records, and brewery and distributor statements via dated, linked local capture. Allow separate actions and conflicting evidence. Supplement with an Arkansas brewery directory snapshot and beer-related regional reporting. Support search, filtering, dismissal and review. Promote deliberately into existing event history with provenance and unreviewed status. Revisions must preserve reviews. No inference of authority, operation, closure, distribution or complete coverage.
+Start with Arkansas ABC weekly applications and monthly permit changes. Keep business fields, identifiers, county where available and source pages. Exclude individual applicant data. Separate active permit lookups, board dispositions, legislative steps, municipal and county records, and brewery and distributor statements via dated, linked local capture. Allow separate actions and conflicting evidence. Supplement with an Arkansas brewery directory snapshot and beer-related regional reporting. Support search, filtering, dismissal and review. Promote deliberately into existing event history with provenance and unreviewed status. Revisions must preserve reviews. The same record republished under a new report link or reporting period is not a revision. No inference of authority, operation, closure, distribution or complete coverage.
 
 ### 12.3 Comparable measurements
 
@@ -176,6 +176,6 @@ An explicit arb brews looks for a newer Arkansas ABC monthly permit list, saves 
 
 ## 16. Brewery database
 
-data/breweries.sqlite3 is the maintained record of Arkansas breweries: one row per permit number with the latest permit fields, whether it is in the newest list, and dated research (description, open/closed/unclear, source), plus any number of links per brewery (website, Facebook, Instagram, X, TikTok, YouTube, Untappd, other) with how each was found. The monthly CSVs remain the raw state snapshots. arb brews syncs the database from the newest one without touching research or links, seeds research once from data/brewery-details.csv when present, and marks dropped permits inactive instead of deleting them. arb brews link <name> <url> records a link by hand and refuses an ambiguous name. Accept HTTP(S) links only. The map reads active breweries and their links from the database, read-only, and replaces the CSV reading described in section 14.
+data/breweries.sqlite3 is the maintained record of Arkansas breweries: one row per permit number with the latest permit fields, whether it is in the newest list, and dated research (description, open/closed/unclear, source), plus any number of links per brewery (website, Facebook, Instagram, X, TikTok, YouTube, Untappd, other) with how each was found. The monthly CSVs remain the raw state snapshots. arb brews syncs the database from the newest one without touching research or links, seeds research once from data/brewery-details.csv when present, and marks dropped permits inactive instead of deleting them. arb brews link <name> <url> records a link by hand and refuses an ambiguous name. Accept HTTP(S) links only. Every write also exports the database as diffable SQL text in data/breweries.sql, and a missing database is rebuilt from that file. The map reads active breweries and their links from the database, read-only, and replaces the CSV reading described in section 14.
 
 Named backups include a consistent snapshot of the brewery database when it exists. A named restore validates it in preview and replaces it only after the rest of the restore has succeeded. Older snapshots, last-good recovery and history-only restores leave the current brewery database untouched. The safety copy taken before a restore includes it.
