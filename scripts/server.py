@@ -24,6 +24,7 @@ import health
 import history
 import sqlite3
 import ingest
+import places
 import reader
 from ingest import (
     CENTRAL,
@@ -246,6 +247,8 @@ class Handler(BaseHTTPRequestHandler):
                 body, ctype = page.encode(), "text/html"
             elif path in STATIC and (srv.root / "public" / path[1:]).exists():
                 body, ctype = (srv.root / "public" / path[1:]).read_bytes(), STATIC[path]
+            elif path == "/map":
+                body, ctype = ENV.get_template("map.html.j2").render(**places.view(srv.root)).encode(), "text/html"
             elif path == "/settings":
                 body, ctype = settings_page(srv).encode(), "text/html"
             else:

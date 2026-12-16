@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The AR Brew · Map</title>
+<style>
+body{margin:0;background:#FAFAF9;color:#111827;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px 48px}
+header{text-align:center;padding:20px 0 12px;border-bottom:3px double #111827}
+h1{margin:0;font:700 clamp(1.6rem,4vw,2.4rem)/1.1 Georgia,"Times New Roman",serif}
+header p,.note,.source{color:#4B5563;font-size:.875rem}
+a{color:#111827;text-underline-offset:3px}
+a:focus-visible{outline:2px solid #111827;outline-offset:2px}
+.layout{display:grid;gap:16px 32px;padding-top:16px}
+@media (min-width:900px){.layout{grid-template-columns:3fr 2fr;align-items:start}}
+svg{display:block;width:100%;height:auto}
+.border{fill:#F3F4F6;stroke:#4B5563;stroke-width:1.5;stroke-linejoin:round}
+.dot circle{fill:#9A3412;fill-opacity:.8;stroke:#fff;stroke-width:1.5}
+.dot:hover circle,.dot:focus-visible circle{fill-opacity:1;stroke:#111827}
+.dot:focus-visible{outline:none}
+.dot text{font-size:12px;fill:#111827;paint-order:stroke;stroke:#FAFAF9;stroke-width:3px}
+.towns{display:flex;flex-wrap:wrap;gap:0 8px}
+.towns a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+section h2{margin:16px 0 4px;padding-bottom:4px;border-bottom:2px solid #111827;font-size:.8125rem;letter-spacing:.08em;text-transform:uppercase}
+ul{list-style:none;margin:0;padding:0}
+li{padding:8px 0;border-bottom:1px solid #E5E7EB}
+.layout:has(.place:target) .place:not(:target),.layout:has(.place:target) .unplaced{display:none}
+.all{display:none}
+.layout:has(.place:target) .all{display:inline-flex;align-items:center;min-height:44px}
+</style>
+</head>
+{% macro stories(items) %}<ul>{% for i in items %}<li><a href="{{ i.story.url }}">{{ i.headline }}</a> <span class="source">{{ i.story.outlet or i.story.source_name }} {{ i.date }} · {{ i.story.status|capitalize }}</span></li>{% endfor %}</ul>{% endmacro %}
+<body>
+<div class="wrap">
+<header>
+<h1>The AR Brew · Map</h1>
+<p><a href="/">Back to the wire</a></p>
+</header>
+<main>
+{% if error %}
+<p>{{ error }}</p>
+{% else %}
+<div class="layout">
+<div>
+<svg viewBox="-5 0 425 375" role="group" aria-label="Arkansas, with a dot for each town named in this edition">
+<polygon class="border" points="{{ border }}"/>
+{% for p in places %}
+<a class="dot" href="#{{ p.slug }}" aria-label="{{ p.name }}, {{ p['items']|length }} {{ 'story' if p['items']|length == 1 else 'stories' }}"><circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"/><text x="{{ p.x }}" y="{{ p.y + p.r + 12 }}" text-anchor="middle">{{ p.name }}</text></a>
+{% endfor %}
+</svg>
+<p class="note">A dot means the town is named in the headline or excerpt. It does not confirm a location.</p>
+</div>
+<div>
+<nav class="towns" aria-label="Towns">
+{% for p in places %}
+<a href="#{{ p.slug }}">{{ p.name }} ({{ p['items']|length }})</a>
+{% endfor %}
+</nav>
+<a class="all" href="#_">Show all</a>
+{% for p in places %}
+<section class="place" id="{{ p.slug }}"><h2>{{ p.name }}</h2>{{ stories(p['items']) }}</section>
+{% endfor %}
+{% if unplaced %}
+<section class="unplaced"><h2>Statewide or unplaced</h2>{{ stories(unplaced) }}</section>
+{% endif %}
+</div>
+</div>
+{% endif %}
+</main>
+</div>
+</body>
+</html>

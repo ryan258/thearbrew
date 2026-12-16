@@ -12,7 +12,7 @@ case "${1:-open}" in
           uv run scripts/research.py "$@" ;;
   backfill) shift; uv run scripts/backfill.py "$@" ;;
   sync) uv run scripts/research.py "$@" ;;
-  dashboard|coverage|matches|alerts|trends|sources|permits|breweries|market|business|desk|week|watch|rules|footprint|distribution|opportunities|history|directory|changes|saved) open "http://localhost:8788/$1" ;;
+  map|dashboard|coverage|matches|alerts|trends|sources|permits|breweries|market|business|desk|week|watch|rules|footprint|distribution|opportunities|history|directory|changes|saved) open "http://localhost:8788/$1" ;;
   migrate|history-off|history-on|status|doctor|backup|restore) uv run "${envargs[@]}" scripts/ops.py "$@" ;;
   leads) open http://localhost:8788/opportunities ;;
   sample) open http://localhost:8788/sample ;;
@@ -25,5 +25,5 @@ case "${1:-open}" in
   log)     tail -n 30 ~/Library/Logs/thearbrew.log ;;
   slog)    tail -n 30 ~/Library/Logs/thearbrew-server.log ;;
   restart) launchctl kickstart -k "$server" ;;                     # after changing server code
-  *)       print "usage: arb [open|dashboard|coverage|matches|alerts|trends|backfill|sources|permits|breweries|market|business|sync [source]|import file [--apply]|desk|week|watch|rules|footprint|distribution|leads|opportunities|sample|history|directory|changes|saved|migrate|history-off|history-on|serve|status|doctor|backup|restore|build|rerate|render|test|log|slog|restart]"; exit 2 ;;
+  *)       print "usage: arb [open|map|dashboard|coverage|matches|alerts|trends|backfill|sources|permits|breweries|market|business|sync [source]|import file [--apply]|desk|week|watch|rules|footprint|distribution|leads|opportunities|sample|history|directory|changes|saved|migrate|history-off|history-on|serve|status|doctor|backup|restore|build|rerate|render|test|log|slog|restart]"; exit 2 ;;
 esac

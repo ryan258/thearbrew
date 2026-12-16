@@ -70,7 +70,7 @@ Use a restrictive local rollback journal covering reader state and generated out
 
 ## 9. Verification and boundaries
 
-Use offline fixtures for evidence, partial failures, switched sources, interrupted writes, recovery, render limits and first run. Full gate is uv run pytest -q. Phase 3 adds the local history below. Sections 11–13 govern watches, source imports, measurements, historical ABC backfill and the research dashboard. Calendars, voice pages and deployment remain future work.
+Use offline fixtures for evidence, partial failures, switched sources, interrupted writes, recovery, render limits and first run. Full gate is uv run pytest -q. Phase 3 adds the local history below. Sections 11–14 govern watches, source imports, measurements, historical ABC backfill, the research dashboard and map mode. Calendars, voice pages and deployment remain future work.
 
 ## 10. Phase 3 · Remember the industry
 
@@ -161,3 +161,7 @@ Suggest possible organization relationships from directory and application recor
 ### 13.5 Acceptance
 
 Exercise partial and repeated backfills, recovery, pause, current health and review preservation, alert boundaries, geographic filters, missing periods, stale identity decisions, undo, private data exclusion and read-only page loads. Reuse existing SQLite backups and loopback form safeguards.
+
+## 14. Map mode
+
+Provide a read-only local page at /map, linked from the wire and opened with arb map. Place the current edition's stories on an inline SVG outline of Arkansas by matching a fixed offline list of Arkansas town names in the headline as displayed (including corrections), or in the retained excerpt when the headline names none. A story naming several towns appears under each. Stories with no match appear under Statewide or unplaced. A match means the town is named, not that a site there is confirmed. Never feed matches into history or footprint counts. Selecting a dot or town name shows that town's stories. No JavaScript, map tiles, geocoding service, network or model calls.

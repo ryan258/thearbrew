@@ -87,7 +87,7 @@ footer p{margin:4px 0}
 <div class="wrap">
 <header class="masthead">
 <h1>The AR Brew</h1>
-{% if not sample %}<nav class="meta"><a href="/desk">Decision desk</a> · <a href="/dashboard">Dashboard</a> · <a href="/sources">Sources</a> · <a href="/week">Weekly brief</a> · <a href="/changes">Changes</a> · <a href="/history">History</a> · <a href="/directory">Directory</a> · <a href="/saved">Saved</a></nav>{% endif %}
+{% if not sample %}<nav class="meta"><a href="/map">Map</a> · <a href="/desk">Decision desk</a> · <a href="/dashboard">Dashboard</a> · <a href="/sources">Sources</a> · <a href="/week">Weekly brief</a> · <a href="/changes">Changes</a> · <a href="/history">History</a> · <a href="/directory">Directory</a> · <a href="/saved">Saved</a></nav>{% endif %}
 {% if sample %}<p><strong>Sample · fictional stories</strong> · <a href="/">Back to my edition</a></p>{% endif %}
 <p class="meta">Updated <time datetime="{{ p.generated_at.isoformat() }}">{{ updated }}</time></p>
 <p class="meta"><a href="#col1">Board</a> · <a href="#col2">Rules</a> · <a href="#col3">On Tap</a> · <a href="/settings">Settings</a></p>
