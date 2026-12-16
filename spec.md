@@ -70,7 +70,7 @@ Use a restrictive local rollback journal covering reader state and generated out
 
 ## 9. Verification and boundaries
 
-Use offline fixtures for evidence, partial failures, switched sources, interrupted writes, recovery, render limits and first run. Full gate is uv run pytest -q. Phase 3 adds the local history below. Sections 11–14 govern watches, source imports, measurements, historical ABC backfill, the research dashboard and map mode. Calendars, voice pages and deployment remain future work.
+Use offline fixtures for evidence, partial failures, switched sources, interrupted writes, recovery, render limits and first run. Full gate is uv run pytest -q. Phase 3 adds the local history below. Sections 11–16 govern watches, source imports, measurements, historical ABC backfill, the research dashboard, map mode, monthly brewery permit checks and the brewery database. Calendars, voice pages and deployment remain future work.
 
 ## 10. Phase 3 · Remember the industry
 
@@ -165,3 +165,17 @@ Exercise partial and repeated backfills, recovery, pause, current health and rev
 ## 14. Map mode
 
 Provide a read-only local page at /map, linked from the wire and opened with arb map. Place the current edition's stories on an inline SVG outline of Arkansas by matching a fixed offline list of Arkansas town names in the headline as displayed (including corrections), or in the retained excerpt when the headline names none. A story naming several towns appears under each. Stories with no match appear under Statewide or unplaced. A match means the town is named, not that a site there is confirmed. Never feed matches into history or footprint counts. Selecting a dot or town name shows that town's stories. No JavaScript, map tiles, geocoding service, network or model calls.
+
+A breweries layer, on by default and hidden with one checkbox, reads the newest data/ar-breweries-YYYY-MM.csv (business fields from the Arkansas ABC monthly permit list). Mark each town holding an active brewery permit, visually distinct from story dots, and list its permitted locations when the town is selected. State the list month and that a permit does not confirm a brewery is open. Show permits in towns without coordinates as a count, never drop them silently. With no file, show the map without the layer. Never feed permits into history or footprint counts.
+
+Brewery details (website, one-line description, open/closed/unclear and the supporting source) come from the optional data/brewery-details.csv, matched by name and city so they carry across monthly permit lists. They are dated web research kept separate from the permit record. Render only HTTP(S) links. A missing file or unmatched brewery shows the permit record alone.
+
+## 15. Brewery permit check
+
+An explicit arb brews looks for a newer Arkansas ABC monthly permit list, saves its active brewery permits as data/ar-breweries-YYYY-MM.csv (business fields only, never owner names or phone numbers) and reports permits that are new, gone or changed against the previous saved month, matched by permit number. With no newer list it repeats the latest comparison and changes nothing. Reject an unrecognized layout or a list that lost more than half its brewery permits, leaving saved files untouched. No schedule, model calls, history writes or footprint counts. A permit appearing or disappearing does not confirm an opening or closure.
+
+## 16. Brewery database
+
+data/breweries.sqlite3 is the maintained record of Arkansas breweries: one row per permit number with the latest permit fields, whether it is in the newest list, and dated research (description, open/closed/unclear, source), plus any number of links per brewery (website, Facebook, Instagram, X, TikTok, YouTube, Untappd, other) with how each was found. The monthly CSVs remain the raw state snapshots. arb brews syncs the database from the newest one without touching research or links, seeds research once from data/brewery-details.csv when present, and marks dropped permits inactive instead of deleting them. arb brews link <name> <url> records a link by hand and refuses an ambiguous name. Accept HTTP(S) links only. The map reads active breweries and their links from the database, read-only, and replaces the CSV reading described in section 14.
+
+Named backups include a consistent snapshot of the brewery database when it exists. A named restore validates it in preview and replaces it only after the rest of the restore has succeeded. Older snapshots, last-good recovery and history-only restores leave the current brewery database untouched. The safety copy taken before a restore includes it.

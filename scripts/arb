@@ -10,6 +10,7 @@ if [[ -f .env ]]; then envargs=(--env-file .env); fi
 case "${1:-open}" in
   import) [[ $# -lt 2 || "$2" == undo || "$2" == /* ]] || argv[2]="$OLDPWD/$2"
           uv run scripts/research.py "$@" ;;
+  brews) shift; uv run scripts/brews.py "$@" ;;
   backfill) shift; uv run scripts/backfill.py "$@" ;;
   sync) uv run scripts/research.py "$@" ;;
   map|dashboard|coverage|matches|alerts|trends|sources|permits|breweries|market|business|desk|week|watch|rules|footprint|distribution|opportunities|history|directory|changes|saved) open "http://localhost:8788/$1" ;;
@@ -25,5 +26,5 @@ case "${1:-open}" in
   log)     tail -n 30 ~/Library/Logs/thearbrew.log ;;
   slog)    tail -n 30 ~/Library/Logs/thearbrew-server.log ;;
   restart) launchctl kickstart -k "$server" ;;                     # after changing server code
-  *)       print "usage: arb [open|map|dashboard|coverage|matches|alerts|trends|backfill|sources|permits|breweries|market|business|sync [source]|import file [--apply]|desk|week|watch|rules|footprint|distribution|leads|opportunities|sample|history|directory|changes|saved|migrate|history-off|history-on|serve|status|doctor|backup|restore|build|rerate|render|test|log|slog|restart]"; exit 2 ;;
+  *)       print "usage: arb [open|map|brews|dashboard|coverage|matches|alerts|trends|backfill|sources|permits|breweries|market|business|sync [source]|import file [--apply]|desk|week|watch|rules|footprint|distribution|leads|opportunities|sample|history|directory|changes|saved|migrate|history-off|history-on|serve|status|doctor|backup|restore|build|rerate|render|test|log|slog|restart]"; exit 2 ;;
 esac
