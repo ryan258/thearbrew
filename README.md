@@ -1,6 +1,6 @@
 # The AR Brew
 
-**What changed in Arkansas beer?** Run `arb` to open [the local wire](http://localhost:8788/). Run `arb status` to check the last refresh. Use `arb doctor` if anything looks wrong.
+**What changed in Arkansas beer?** Run `arb` to open [the local wire](http://localhost:8788/) or `arb map` to see the edition on [an Arkansas map](http://localhost:8788/map). Run `arb status` to check the last refresh. Use `arb doctor` if anything looks wrong.
 
 [Research dashboard and backfill](docs/dashboard.md) · [Sources and measurements](docs/research.md) · [Decision desk guide](docs/decision-desk.md) · [Research guide](docs/history.md) · [Editorial rules](public/about.html) · [Contract](spec.md) · [Professional roadmap and original review](docs/professional-review.md) · [Port history](docs/plan.md)
 
@@ -27,6 +27,7 @@ Open [Changes](http://localhost:8788/changes) to pick up where you left off. **C
 | Command | What happens |
 |---|---|
 | `arb` | Open the saved edition. Opening it does not refresh it. |
+| `arb map` | See this edition's stories placed on an Arkansas map by the towns they name. |
 | `arb desk` | Open the decision desk, due checks and unresolved questions. |
 | `arb footprint` | Compare dated, cited site activity against the preceding period. |
 | `arb sources` | Search the inbox, add public evidence and pause or resume connectors. |
@@ -129,4 +130,4 @@ done
 
 Change [spec.md](spec.md) before code. Verify a new RSS feed returns useful items before adding it to config/sources.yaml. Order determines source preference. Set pin_top_lead or suppress in config/overrides.yaml. Keep names unique and within 40 characters. Generated files and private reader state are ignored by Git.
 
-The pipeline in scripts/ingest.py uses models.py for validation, reader.py for preferences and locks, storage.py for rollback and snapshots, health.py for refresh diagnostics and ops.py for offline maintenance. scripts/history.py owns the private SQLite event history, revisions and reading position. scripts/desk.py derives the decision views and handles local watches and tasks. scripts/connectors.py reads public source formats. scripts/research.py handles intake, archive versions, comparisons and private imports. scripts/backfill.py stages bounded historical ABC PDFs. scripts/insights.py derives the offline research dashboard, source alerts, county coverage, market trends and pairwise identity review. scripts/server.py serves the local interface. Scheduled, web and command-line builds share one build lock. Test recovery and research in isolation with `uv run pytest -q tests/test_recovery.py tests/test_history.py tests/test_desk.py tests/test_research.py tests/test_insights.py`.
+The pipeline in scripts/ingest.py uses models.py for validation, reader.py for preferences and locks, storage.py for rollback and snapshots, health.py for refresh diagnostics and ops.py for offline maintenance. scripts/history.py owns the private SQLite event history, revisions and reading position. scripts/desk.py derives the decision views and handles local watches and tasks. scripts/connectors.py reads public source formats. scripts/research.py handles intake, archive versions, comparisons and private imports. scripts/backfill.py stages bounded historical ABC PDFs. scripts/insights.py derives the offline research dashboard, source alerts, county coverage, market trends and pairwise identity review. scripts/places.py renders the offline Arkansas map view for the current edition. scripts/server.py serves the local interface. Scheduled, web and command-line builds share one build lock. Test recovery and research in isolation with `uv run pytest -q tests/test_recovery.py tests/test_history.py tests/test_desk.py tests/test_research.py tests/test_insights.py tests/test_places.py`.
