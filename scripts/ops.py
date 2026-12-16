@@ -11,6 +11,7 @@ from pathlib import Path
 
 import yaml
 
+import brewdb
 import health
 import history
 import sqlite3
@@ -57,7 +58,11 @@ def restore(root, name, apply=False, now=None, *, history_only=False):
         if not isinstance(envelope, dict) or not isinstance(envelope.get("files"), dict):
             raise ValueError("Invalid snapshot")
         extended = history.DB in envelope["files"]
-        files = storage.unpack(raw, (*storage.STATE, history.DB) if extended else storage.STATE)
+        extras = [n for n in (history.DB, storage.BREWERIES) if n in envelope["files"]]
+        files = storage.unpack(raw, (*storage.STATE, *extras))
+        breweries = files.pop(storage.BREWERIES, None)
+        if storage.BREWERIES in extras:
+            brewdb.validate(breweries)
         if extended:
             if not files[history.DB]:
                 raise ValueError("Missing history image")
@@ -83,6 +88,7 @@ def restore(root, name, apply=False, now=None, *, history_only=False):
         page = validate(files)
         scope = "edition only" if name == "good" else "edition and reader files"
         scope += " · replaces history" if extended else " · preserves history"
+        scope += " · replaces breweries" if breweries else " · preserves breweries"
         print(f"{name} · {page.generated_at.isoformat()} · {scope}")
         if not apply:
             print(f"To restore: arb restore {name} --apply")
@@ -90,6 +96,8 @@ def restore(root, name, apply=False, now=None, *, history_only=False):
         print("Safety copy", storage.backup(root))
         storage.apply(root, files)
         ingest.reassemble(root, now)
+        if breweries:  # last, so a failed restore above never touches it
+            storage.atomic(root / storage.BREWERIES, breweries)
 
 
 def status(root, doctor=False):

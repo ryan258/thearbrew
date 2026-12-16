@@ -205,3 +205,60 @@ def test_partial_without_answers_keeps_last_good(site, monkeypatch):
         ingest.build(site, NOW, rerate=True)
     assert storage.capture(site, storage.MANAGED) == before
     assert health.read(site)["unanswered"] == 2
+
+
+def _brewery(site):
+    import brewdb
+    (site / "data/ar-breweries-2026-10.csv").write_text(
+        "name,company,permit_types,address,city,zip,county,permit_number\n"
+        "POLK,S,SMALL BREWERY,1 Main St,Batesville,72501,Independence,10\n")
+    brewdb.sync(site)
+    brewdb.link(site, "polk", "https://kept.test/")
+    return brewdb
+
+
+def _links(brewdb, site):
+    return [url for _, url in brewdb.active(site)[1][0]["links"]]
+
+
+def test_backup_restores_brewery_links(site, capsys):
+    edition(site)
+    brewdb = _brewery(site)
+    saved = storage.backup(site)
+    brewdb.link(site, "polk", "https://later.test/")
+    ops.restore(site, saved, now=NOW)
+    assert "replaces breweries" in capsys.readouterr().out
+    assert len(_links(brewdb, site)) == 2  # preview changes nothing
+    ops.restore(site, saved, True, NOW)
+    assert _links(brewdb, site) == ["https://kept.test/"]
+
+
+def test_older_backup_and_good_leave_breweries_alone(site):
+    edition(site)
+    saved = storage.backup(site)
+    brewdb = _brewery(site)
+    ops.restore(site, saved, True, NOW)
+    ops.restore(site, "good", True, NOW)
+    assert _links(brewdb, site) == ["https://kept.test/"]
+
+
+def test_failed_restore_leaves_breweries_alone(site):
+    edition(site)
+    brewdb = _brewery(site)
+    saved = storage.backup(site)
+    brewdb.link(site, "polk", "https://later.test/")
+    with pytest.raises(Exception):
+        ops.restore(site, saved, True, NOW + timedelta(days=15))
+    assert len(_links(brewdb, site)) == 2
+
+
+def test_damaged_brewery_snapshot_is_refused(site):
+    edition(site)
+    brewdb = _brewery(site)
+    files = storage.capture(site)
+    files[storage.BREWERIES] = b"not a database"
+    name = "20261216T000000000000Z"
+    storage.atomic(site / "data/backups" / (name + ".json"), storage.pack(files))
+    with pytest.raises(Exception):
+        ops.restore(site, name, now=NOW)
+    assert _links(brewdb, site) == ["https://kept.test/"]

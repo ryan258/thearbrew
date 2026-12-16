@@ -3,6 +3,7 @@ import base64
 import hashlib
 import json
 import os
+import sqlite3
 import tempfile
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -13,6 +14,7 @@ STATE = ("config/me.yaml", "data/feedback.json", "data/hidden.json",
 GOOD = "data/.last-good.json"
 HISTORY = "data/history.sqlite3"
 PAUSED = "data/.history-paused"
+BREWERIES = "data/breweries.sqlite3"  # backed up, but outside MANAGED: restore writes it last
 MANAGED = (*STATE, "public/index.html", "public/feed.xml", GOOD, HISTORY, PAUSED)
 JOURNAL = "data/.journal.json"
 
@@ -91,5 +93,12 @@ def backup(root):
     folder = root / "data/backups"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     name = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
-    atomic(folder / (name + ".json"), pack(capture(root, (*STATE, HISTORY) if (root / HISTORY).exists() else STATE)))
+    files = capture(root, (*STATE, HISTORY) if (root / HISTORY).exists() else STATE)
+    if (root / BREWERIES).exists():
+        db = sqlite3.connect(f"{(root / BREWERIES).resolve().as_uri()}?mode=ro", uri=True)
+        try:
+            files[BREWERIES] = db.serialize()  # consistent even if arb brews is writing
+        finally:
+            db.close()
+    atomic(folder / (name + ".json"), pack(files))
     return name
