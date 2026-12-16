@@ -20,6 +20,17 @@ svg{display:block;width:100%;height:auto}
 .dot:hover circle,.dot:focus-visible circle{fill-opacity:1;stroke:#111827}
 .dot:focus-visible{outline:none}
 .dot text{font-size:12px;fill:#111827;paint-order:stroke;stroke:#FAFAF9;stroke-width:3px}
+.dot circle.ring{fill:#1D4ED8;fill-opacity:.12;stroke:#1D4ED8;stroke-width:1.5}
+.dot.quiet text{opacity:0}
+.dot.quiet:hover text,.dot.quiet:focus-visible text{opacity:1}
+.dot.quiet:focus-visible circle.ring{stroke:#111827;stroke-width:2.5}
+.layer{display:flex;align-items:center;gap:8px;min-height:44px}
+.layer input{width:20px;height:20px;accent-color:#1D4ED8}
+.layout:not(:has(#layer:checked)) .permit{display:none}
+.place.quiet:not(:target){display:none}
+.breweries{display:none}
+.place:target .breweries{display:block}
+.breweries h3{margin:16px 0 0;font-size:.875rem;color:#1D4ED8}
 .towns{display:flex;flex-wrap:wrap;gap:0 8px}
 .towns a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
 section h2{margin:16px 0 4px;padding-bottom:4px;border-bottom:2px solid #111827;font-size:.8125rem;letter-spacing:.08em;text-transform:uppercase}
@@ -45,21 +56,36 @@ li{padding:8px 0;border-bottom:1px solid #E5E7EB}
 <div>
 <svg viewBox="-5 0 425 375" role="group" aria-label="Arkansas, with a dot for each town named in this edition">
 <polygon class="border" points="{{ border }}"/>
-{% for p in places %}
-<a class="dot" href="#{{ p.slug }}" aria-label="{{ p.name }}, {{ p['items']|length }} {{ 'story' if p['items']|length == 1 else 'stories' }}"><circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"/><text x="{{ p.x }}" y="{{ p.y + p.r + 12 }}" text-anchor="middle">{{ p.name }}</text></a>
+{# brewery-only towns first, so story dots and their labels draw on top #}
+{% for p in places if not p['items'] %}
+<a class="dot quiet permit" href="#{{ p.slug }}" aria-label="{{ p.name }}, {{ p.breweries|length }} brewery {{ 'permit' if p.breweries|length == 1 else 'permits' }}"><circle class="ring" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.ring }}"/><text x="{{ p.x }}" y="{{ p.y + p.ring + 12 }}" text-anchor="middle">{{ p.name }}</text></a>
+{% endfor %}
+{% for p in places if p['items'] %}
+<a class="dot" href="#{{ p.slug }}" aria-label="{{ p.name }}, {{ p['items']|length }} {{ 'story' if p['items']|length == 1 else 'stories' }}{% if p.breweries %}, {{ p.breweries|length }} brewery {{ 'permit' if p.breweries|length == 1 else 'permits' }}{% endif %}">{% if p.breweries %}<circle class="ring permit" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ [p.ring, p.r + 4]|max }}"/>{% endif %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"/><text x="{{ p.x }}" y="{{ p.y + p.r + 12 }}" text-anchor="middle">{{ p.name }}</text></a>
 {% endfor %}
 </svg>
-<p class="note">A dot means the town is named in the headline or excerpt. It does not confirm a location.</p>
+<p class="note">A red dot means the town is named in the headline or excerpt. It does not confirm a location.</p>
+{% if month %}
+<label class="layer"><input type="checkbox" id="layer" checked> Permitted breweries (blue)</label>
+<p class="note permit">Active brewery permits, Arkansas ABC list for {{ month }}. A permit does not confirm a brewery is open.{% if off_map %} {{ off_map }} {{ 'permit in a town' if off_map == 1 else 'permits in towns' }} not on the map.{% endif %}</p>
+{% endif %}
 </div>
 <div>
 <nav class="towns" aria-label="Towns">
-{% for p in places %}
+{% for p in places if p['items'] %}
 <a href="#{{ p.slug }}">{{ p.name }} ({{ p['items']|length }})</a>
 {% endfor %}
 </nav>
+{% if month %}
+<details class="permit"><summary class="layer">Brewery towns</summary><nav class="towns" aria-label="Brewery towns">
+{% for p in places if p.breweries %}
+<a href="#{{ p.slug }}">{{ p.name }} ({{ p.breweries|length }})</a>
+{% endfor %}
+</nav></details>
+{% endif %}
 <a class="all" href="#_">Show all</a>
 {% for p in places %}
-<section class="place" id="{{ p.slug }}"><h2>{{ p.name }}</h2>{{ stories(p['items']) }}</section>
+<section class="place{{ '' if p['items'] else ' quiet' }}" id="{{ p.slug }}"><h2>{{ p.name }}</h2>{% if p['items'] %}{{ stories(p['items']) }}{% endif %}{% if p.breweries %}<div class="permit"><div class="breweries"><h3>Permitted breweries</h3><ul>{% for b in p.breweries %}<li>{{ b.name }} <span class="source">{{ b.address }} · {{ b.permit_types|capitalize }}</span>{% if b.about %}<br>{{ b.about }}{% endif %}{% if b.checked or b.links %}<br><span class="source">{% if b.checked %}{{ {'open': 'Reported open', 'closed': 'Reported closed'}.get(b.status, 'Status unclear') }}, checked {{ b.checked }}{% endif %}{% for kind, url in b.links %} · <a href="{{ url }}" aria-label="{{ b.name }} {{ kind }}">{{ {'x': 'X', 'tiktok': 'TikTok', 'youtube': 'YouTube'}.get(kind, kind|capitalize) }}</a>{% endfor %}{% if b.source %} · <a href="{{ b.source }}" aria-label="Source for {{ b.name }}">Source</a>{% endif %}</span>{% endif %}</li>{% endfor %}</ul></div></div>{% endif %}</section>
 {% endfor %}
 {% if unplaced %}
 <section class="unplaced"><h2>Statewide or unplaced</h2>{{ stories(unplaced) }}</section>

@@ -2,7 +2,9 @@
 
 import math
 import re
+from datetime import datetime
 
+import brewdb
 import history
 import ingest
 
@@ -32,9 +34,16 @@ TOWNS = {
     "Van Buren": (35.44, -94.35), "West Memphis": (35.15, -90.18), "Wynne": (35.22, -90.79),
 }
 
+# Coordinates for permit towns only. Kept out of headline matching (Scranton PA, people named Gentry).
+PERMIT_TOWNS = {
+    "Amity": (34.27, -93.46), "Big Flat": (36.01, -92.40), "Bonnerdale": (34.39, -93.38),
+    "Elkins": (36.00, -94.01), "Gentry": (36.27, -94.48), "Gravette": (36.42, -94.45),
+    "Norfork": (36.21, -92.29), "Scranton": (35.36, -93.54),
+}
+
 # Longest first, so "North Little Rock" wins over "Little Rock". "Benton County" is not Benton.
 PATTERN = re.compile(
-    r"\b(" + "|".join(map(re.escape, sorted(TOWNS, key=len, reverse=True))) + r")\b(?!\s+(?:County|Co\.))"
+    r"\b(" + "|".join(map(re.escape, sorted(TOWNS, key=len, reverse=True))) + r")\b(?!\s+(?:County|Co\.))(?!(?<=Ozark)\s+(?:Beer|Mountains?|National))"
 )
 
 # Schematic state border, clockwise from the northwest corner.
@@ -54,6 +63,18 @@ def point(lat, lon):
     return round((lon + 94.75) * 100 * math.cos(math.radians(34.8)), 1), round((36.62 - lat) * 100, 1)
 
 
+def breweries(root):
+    """Active permitted breweries by town from the brewery database, and the permit list's month."""
+    month, rows = brewdb.active(root)
+    if not month:
+        return {}, None
+    known = {name.lower(): name for name in TOWNS | PERMIT_TOWNS}
+    towns = {}
+    for row in rows:
+        towns.setdefault(known.get(row["city"].lower()), []).append(row)
+    return towns, f"{datetime.strptime(month, '%Y-%m'):%B %Y}"
+
+
 def view(root):
     try:
         payload = ingest.FrontpagePayload.model_validate_json((root / "data/frontpage.json").read_bytes())
@@ -70,10 +91,14 @@ def view(root):
             towns.setdefault(name, []).append(item)
         if not names:
             unplaced.append(item)
+    permits, month = breweries(root)
+    off_map = len(permits.pop(None, []))
     places = []
-    for name, items in sorted(towns.items()):
-        x, y = point(*TOWNS[name])
+    for name in sorted(towns.keys() | permits.keys()):
+        items, rows = towns.get(name, []), permits.get(name, [])
+        x, y = point(*(TOWNS | PERMIT_TOWNS)[name])
         places.append(dict(name=name, slug=name.lower().replace(" ", "-"), x=x, y=y,
-                           r=round(7 + 3 * math.sqrt(len(items) - 1), 1), items=items))
-    return dict(places=places, unplaced=unplaced,
+                           r=round(7 + 3 * math.sqrt(max(len(items), 1) - 1), 1),
+                           ring=round(5 + 2.5 * math.sqrt(len(rows)), 1), items=items, breweries=rows))
+    return dict(places=places, unplaced=unplaced, month=month, off_map=off_map,
                 border=" ".join(f"{x},{y}" for x, y in (point(*c) for c in BORDER)))
