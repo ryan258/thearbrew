@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Local server for Less / More / Settings (spec.md section 7.5). Install: see README "Start and stop". -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.ryanjohnson.thearbrew.server</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/ryanjohnson/.local/bin/uv</string>
+        <string>run</string>
+        <string>--env-file</string>
+        <string>.env</string>
+        <string>scripts/server.py</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/ryanjohnson/Projects/thearbrew</string>
+
+    <!-- Start at login; restart if it ever exits. -->
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/Users/ryanjohnson/Library/Logs/thearbrew-server.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/ryanjohnson/Library/Logs/thearbrew-server.log</string>
+</dict>
+</plist>

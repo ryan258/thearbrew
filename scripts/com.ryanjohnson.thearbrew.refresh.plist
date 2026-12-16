@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Local auto-refresh (spec.md section 7.4). Install: see README "Start and stop". -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.ryanjohnson.thearbrew.refresh</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/zsh</string>
+        <string>/Users/ryanjohnson/Projects/thearbrew/scripts/refresh.sh</string>
+    </array>
+
+    <!-- Local time, so it follows daylight saving. A run missed during sleep happens on wake. -->
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict><key>Hour</key><integer>6</integer><key>Minute</key><integer>30</integer></dict>
+        <dict><key>Hour</key><integer>12</integer><key>Minute</key><integer>30</integer></dict>
+        <dict><key>Hour</key><integer>17</integer><key>Minute</key><integer>30</integer></dict>
+    </array>
+
+    <!-- ponytail: one growing log, a few KB a day; rotate if it ever gets big -->
+    <key>StandardOutPath</key>
+    <string>/Users/ryanjohnson/Library/Logs/thearbrew.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/ryanjohnson/Library/Logs/thearbrew.log</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+</dict>
+</plist>

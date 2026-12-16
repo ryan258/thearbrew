@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The AR Brew</title>
+<meta name="description" content="What changed in Arkansas beer?">
+<link rel="alternate" type="application/rss+xml" title="The AR Brew" href="feed.xml">
+<style>
+:root {
+  --bg-page:        #FAFAF9;
+  --text-primary:   #111827;
+  --text-muted:     #4B5563;
+  --border-subtle:  #E5E7EB;
+  --link-reported:  #111827;
+  --link-proposed:  #9A3412;
+  --link-analysis:  #334155;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg-page);color:var(--text-primary);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+.masthead{text-align:center;padding:20px 0 12px;border-bottom:3px double var(--text-primary)}
+.masthead h1{margin:0;font:700 clamp(1.6rem,4vw,2.4rem)/1.1 Georgia,"Times New Roman",serif}
+.meta{margin:6px 0 0;color:var(--text-muted);font-size:.875rem}
+.lead{text-align:center;padding:24px 0;border-bottom:1px solid var(--border-subtle)}
+.lead h2{margin:0 auto;max-width:900px;font:700 clamp(1.35rem,3.2vw,2rem)/1.3 Georgia,"Times New Roman",serif}
+.lead .source{display:block;margin-top:6px;font-size:.875rem}
+.why{margin:10px auto 0;max-width:720px}
+.stories .why{margin:4px 0 0;color:var(--text-muted);font-size:.875rem}
+.lead .related{display:inline-block;text-align:left}
+.grid{display:grid;gap:0 32px;padding:8px 0 16px}
+@media (min-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
+.grid h2{margin:16px 0 4px;padding-bottom:4px;border-bottom:2px solid var(--text-primary);font-size:.8125rem;letter-spacing:.08em;text-transform:uppercase}
+ul{list-style:none;margin:0;padding:0}
+.stories>li{padding:8px 0;border-bottom:1px solid var(--border-subtle)}
+.related{margin:4px 0 0 1.25em;font-size:.875rem}
+.related li{padding:2px 0}
+.related a,footer a{color:var(--text-primary);text-underline-offset:3px}
+.source{font-size:.8125rem}
+.empty{color:var(--text-muted);font-style:italic}
+footer{padding:16px 0 120px;border-top:1px solid var(--border-subtle);color:var(--text-muted);font-size:.8125rem}
+footer p{margin:4px 0}
+.feed-link {
+  color: var(--link-reported);
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.feed-link[data-status="proposed"] {
+  color: var(--link-proposed);
+  text-decoration-style: dashed;
+  text-decoration-thickness: 2px;
+}
+.feed-link[data-status="analysis"] {
+  color: var(--link-analysis);
+  text-decoration-style: dotted;
+  text-decoration-thickness: 2px;
+  font-style: italic;
+}
+.feed-link:focus-visible,.related a:focus-visible,footer a:focus-visible,.meta a:focus-visible,.fb button:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+.source {
+  color: var(--text-muted);
+}
+.meta a{color:var(--text-primary)}
+.fb{display:inline-flex;gap:6px;margin-left:6px;vertical-align:middle}
+.fb button{min-width:44px;min-height:44px;padding:0 10px;font:inherit;font-size:.875rem;color:var(--text-primary);background:none;border:1px solid var(--text-muted);border-radius:6px;cursor:pointer}
+.fb button:hover{border-color:var(--text-muted)}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+</style>
+</head>
+{% macro story_link(s) %}<a id="s{{ s.id }}" class="feed-link"{% if s.status != "reported" %} data-status="{{ s.status }}"{% endif %} href="{{ s.url }}">{{ ("Corrected · " ~ corrections[s.id]) if s.id in corrections else s.headline }}{% if s.status != "reported" %}<span class="sr-only"> ({{ s.status }})</span>{% endif %}</a>{% endmacro %}
+{% set count = namespace(n=0) %}
+{% macro fb(s) %}{% set count.n = count.n + 1 %}{% if not sample %}<form class="fb" method="post" action="/vote"><input type="hidden" name="id" value="{{ s.id }}"><button name="v" value="less" aria-describedby="s{{ s.id }}">Less {{ count.n }}</button><button name="v" value="more" aria-describedby="s{{ s.id }}">More {{ count.n }}</button><button formaction="/research" name="action" value="save">Save {{ count.n }}</button></form> <a href="/event?id={{ s.id }}">Review {{ count.n }}</a>{% endif %}{% endmacro %}
+{% macro related(s) %}{% if s.related_links %}<ul class="related">{% for l in s.related_links if not subscriber(l.url) %}<li><a href="{{ l.url }}">{{ l.label }}</a>{% if l.is_primary_source %} <span class="source">primary</span>{% endif %}</li>{% endfor %}</ul>{% endif %}{% endmacro %}
+<body>
+<div class="wrap">
+<header class="masthead">
+<h1>The AR Brew</h1>
+{% if not sample %}<nav class="meta"><a href="/desk">Decision desk</a> · <a href="/dashboard">Dashboard</a> · <a href="/sources">Sources</a> · <a href="/week">Weekly brief</a> · <a href="/changes">Changes</a> · <a href="/history">History</a> · <a href="/directory">Directory</a> · <a href="/saved">Saved</a></nav>{% endif %}
+{% if sample %}<p><strong>Sample · fictional stories</strong> · <a href="/">Back to my edition</a></p>{% endif %}
+<p class="meta">Updated <time datetime="{{ p.generated_at.isoformat() }}">{{ updated }}</time></p>
+<p class="meta"><a href="#col1">Board</a> · <a href="#col2">Rules</a> · <a href="#col3">On Tap</a> · <a href="/settings">Settings</a></p>
+</header>
+<main>
+{% set lead = p.top_lead %}
+<section class="lead" aria-label="Top story">
+<h2>{{ story_link(lead) }}</h2>
+<span class="source">{{ lead.outlet or lead.source_name }}</span>
+{{ dated(lead,p.generated_at) }} · {{ lead.status|capitalize }} {{ fb(lead) }}
+{% if lead.id not in corrections and context_line(lead) %}
+<p class="why">{{ context_line(lead) }}</p>
+{% endif %}
+{{ related(lead) }}
+</section>
+
+<div class="grid">
+{% for title, items in columns %}
+<section aria-labelledby="col{{ loop.index }}">
+<h2 id="col{{ loop.index }}">{{ title }}</h2>
+{% if items %}
+<ul class="stories">
+{% for s in items %}
+<li>{{ story_link(s) }} <span class="source">{{ s.outlet or s.source_name }}</span> {{ dated(s,p.generated_at) }} · {{ s.status|capitalize }} {{ fb(s) }}{% if s.id not in corrections and context_line(s) %}<p class="why">{{ context_line(s) }}</p>{% endif %}{{ related(s) }}</li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="empty">No items selected for this column.</p>
+{% endif %}
+</section>
+{% endfor %}
+</div>
+</main>
+<footer>
+<p>Sources: {{ sources | join(" · ") }}</p>
+<p><a href="feed.xml">RSS feed</a> · <a href="about.html">About / Editorial Rules</a></p>
+</footer>
+</div>
+</body>
+</html>

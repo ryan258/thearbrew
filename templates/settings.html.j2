@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · The AR Brew</title>
+<style>
+:root{--bg:#FAFAF9;--text:#111827;--muted:#4B5563;--border:#E5E7EB}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+h1{font:700 1.8rem/1.2 Georgia,"Times New Roman",serif;margin:8px 0}
+h2{font-size:1.1rem;margin:28px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+a{color:var(--text)}
+.muted{color:var(--muted);font-size:.9rem}
+.banner{border:2px solid var(--text);border-radius:6px;padding:10px 12px;margin:12px 0}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+li .grow{flex:1 1 240px}
+form{display:inline}
+textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--muted);border-radius:6px}
+button{min-width:44px;min-height:44px;padding:0 14px;font:inherit;color:var(--text);background:#fff;border:1px solid var(--muted);border-radius:6px;cursor:pointer}
+button:disabled{color:var(--muted);cursor:default}
+a:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.state{font-weight:700;min-width:2.5em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p><a href="/">← Back to the page</a></p>
+<h1>Settings</h1>
+<p class="muted">Page updated {{ updated }}.{% if running %} A build is running now.{% endif %}{% if last_result %} Last build: {{ last_result }}{% endif %}</p>
+{% if flash %}<p class="banner" role="status">{{ flash }}</p>{% endif %}
+
+<h2>Refresh health</h2>
+<p>{{ summary }}</p>
+<p>OpenRouter · {{ model }} · up to {{ limit }} calls per run, including retries. Charges vary. A missing cost means the provider did not report a total.</p>
+<form method="post" action="/refresh"><button{% if running %} disabled{% endif %}>Refresh now · may cost money</button></form>
+<ul>{% for item in checks %}<li>{{ item.name }} · {% if item.ok %}{{ item.entries }} entries · {{ item.skipped }} skipped{% else %}Unavailable · {{ item.error }} · Last success {{ item.last_success or "unknown" }}{% endif %}</li>{% endfor %}</ul>
+<p>Run <code>arb doctor</code> for checks or <code>arb restore good</code> for a recovery preview.</p>
+<h2 id="h-int">My interests</h2>
+<form method="post" action="/interests">
+<label class="muted" for="text">Say what you care about, in your own words. Dictation works here. OpenRouter receives feed titles and summaries, existing headlines, your interests and up to 40 recent vote examples. Keep confidential details out. Preferences break ties without changing the market impact scale.</label>
+<textarea id="text" name="text" rows="5" maxlength="2000">{{ interests }}</textarea>
+<p><button>Save</button></p>
+</form>
+
+<h2>Sources</h2><p>Turning on a source requests a refresh and may incur charges.</p>
+<ul>
+{% for s in sources %}
+<li><span class="grow">{{ s.name }}</span><span class="state">{{ "On" if s.on else "Off" }}</span><form method="post" action="/source"><input type="hidden" name="name" value="{{ s.name }}"><button name="on" value="{{ "0" if s.on else "1" }}" aria-label="Turn {{ "off" if s.on else "on" }} {{ s.name }}">Turn {{ "off" if s.on else "on" }}</button></form></li>
+{% endfor %}
+</ul>
+
+<h2>Recent taps</h2>
+{% if votes %}
+<ul>
+{% for v in votes %}
+<li><span class="state">{{ "Less" if v.vote == "less" else "More" }}</span><span class="grow">{{ v.headline }} <span class="muted">{{ v.source_name }}</span></span><form method="post" action="/undo"><input type="hidden" name="key" value="{{ v.key }}"><input type="hidden" name="back" value="/settings"><button aria-label="Undo {{ v.vote }} on {{ v.headline }}">Undo</button></form></li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="muted">No taps yet. Use Less and More on the page.</p>
+{% endif %}
+
+<h2>What the model is told about you</h2>
+{% if profile %}
+<p>{{ profile.interests or "No interests saved." }}</p>
+{% if profile.more_like %}<p class="muted">More like:</p><ul>{% for x in profile.more_like %}<li>{{ x.headline }}</li>{% endfor %}</ul>{% endif %}
+{% if profile.less_like %}<p class="muted">Less like:</p><ul>{% for x in profile.less_like %}<li>{{ x.headline }}</li>{% endfor %}</ul>{% endif %}
+{% else %}
+<p class="muted">Nothing yet. The model rates stories for a general business reader.</p>
+{% endif %}
+
+<h2>Re-rate</h2>
+<p class="muted">Fetches again and reconsiders the last 14 days, including saved stories that left their feeds. Otherwise they apply to new stories from the next scheduled build.</p>
+<form method="post" action="/rerate"><button{% if running %} disabled{% endif %}>Re-rate 14 days · may cost money</button></form>
+</div>
+</body>
+</html>

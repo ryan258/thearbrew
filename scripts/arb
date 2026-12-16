@@ -1,0 +1,29 @@
+#!/bin/zsh
+# Short commands for The AR Brew (README "Short commands").
+# Put it on your PATH once:  ln -s "$PWD/scripts/arb" ~/.local/bin/arb
+set -euo pipefail
+cd "${0:A:h}/.."  # :A follows the symlink back to the project
+server="gui/$(id -u)/com.ryanjohnson.thearbrew.server"
+
+envargs=()
+if [[ -f .env ]]; then envargs=(--env-file .env); fi
+case "${1:-open}" in
+  import) [[ $# -lt 2 || "$2" == undo || "$2" == /* ]] || argv[2]="$OLDPWD/$2"
+          uv run scripts/research.py "$@" ;;
+  backfill) shift; uv run scripts/backfill.py "$@" ;;
+  sync) uv run scripts/research.py "$@" ;;
+  dashboard|coverage|matches|alerts|trends|sources|permits|breweries|market|business|desk|week|watch|rules|footprint|distribution|opportunities|history|directory|changes|saved) open "http://localhost:8788/$1" ;;
+  migrate|history-off|history-on|status|doctor|backup|restore) uv run "${envargs[@]}" scripts/ops.py "$@" ;;
+  leads) open http://localhost:8788/opportunities ;;
+  sample) open http://localhost:8788/sample ;;
+  serve) uv run "${envargs[@]}" scripts/server.py ;;
+  open)    open http://localhost:8788/ ;;
+  build)   scripts/refresh.sh ;;                                   # full build, same as the schedule
+  rerate)  uv run "${envargs[@]}" scripts/ingest.py --rerate ;;    # costs a full model run
+  render)  uv run scripts/ingest.py --render ;;                    # template work: no fetch, no model
+  test)    uv run pytest -q ;;
+  log)     tail -n 30 ~/Library/Logs/thearbrew.log ;;
+  slog)    tail -n 30 ~/Library/Logs/thearbrew-server.log ;;
+  restart) launchctl kickstart -k "$server" ;;                     # after changing server code
+  *)       print "usage: arb [open|dashboard|coverage|matches|alerts|trends|backfill|sources|permits|breweries|market|business|sync [source]|import file [--apply]|desk|week|watch|rules|footprint|distribution|leads|opportunities|sample|history|directory|changes|saved|migrate|history-off|history-on|serve|status|doctor|backup|restore|build|rerate|render|test|log|slog|restart]"; exit 2 ;;
+esac

@@ -1,0 +1,163 @@
+# The AR Brew · Local market wire contract
+
+This file governs the application. Change it before changing behavior. The wire was ported from The NWA Report on 16 December 2026. This independent contract supersedes the sibling project's windows, publishing and reader rules.
+
+## 1. Purpose
+
+Ryan's single-user, local Arkansas beer market wire answers “What changed, who reported it and what remains uncertain?” Preserve short commands, keyboard and dictation access, one-action feedback and easy resumption. Serve loopback only at http://localhost:8788/. No publication, accounts, hosting or JavaScript.
+
+## 2. Edition
+
+1. **The Board** covers openings, closures, expansions, acquisitions, distribution and territory.
+2. **The Rules** covers ABC, taxes, votes, Sunday sales, distribution law and related hemp or THC actions.
+3. **On Tap** covers releases, collaborations, awards, festivals and taproom events.
+
+Include statewide beer business and culture. National developments need a plausible Arkansas connection. Market impact ranges from 1 (routine), 2 (release, medal or festival), 3 (expansion, distribution or pending vote), 4 (notable opening, closure, sale or local rule change) to 5 (statewide change). Keep personal preference separate from impact. Use personal relevance only as a tie-breaker in column selection.
+
+### 2.1 Selection
+
+Use a rolling 14-day publication window. A valid pinned parent wins, otherwise lead with the highest-impact reported story from the past 72 hours or, failing that, the full window. Break ties by recency. With no eligible reported lead and no pin, retain the prior edition and expose the failure. Select up to ten others per column by impact, limiting impact-1 filler to the first three slots. Display newest first. Trim the lowest-ranked item from the fullest column until generated HTML fits 50,000 bytes.
+
+### 2.2 Coverage
+
+Group reports of one event, preserving existing parents, then preferring feed order and earliest publication. A reported event may replace a proposal. Keep up to three distinct related URLs, primary documents first. Any nonempty publisher label up to 60 characters including AP is valid. Use the publisher in HTML and RSS, retain the discovery feed separately, remove matching aggregator suffixes and omit subscriber-path links.
+
+## 3. Reading
+
+Show publication dates in Central time, visible reported/proposed/analysis labels and attribution. Retain distinct underline styles, focus outlines and 44px voting controls. Mark clearly dated past event announcements as past, based on explicit supported date patterns. Do not infer a date when ambiguous. Display edition time independently of last attempt, partial coverage and stale status (more than 24 hours). Unknown health is distinct from successful coverage.
+
+## 4. Editorial evidence
+
+Reported means attributed, not independently verified. Preserve original feed title and up to 600 characters of summary for new stories. A legacy headline without a retained excerpt cannot support an added explanation. Show only source-supported excerpts or fixed uncertainty prompts. For resolutions and other rule actions, leave effective date and affected sellers unconfirmed. Do not infer legal effect, financial condition or a host business closure from another entity's action.
+
+### 4.2 Headline gate
+
+Use the original when valid. Require 15–95 characters and reject trailing ellipsis, question/exclamation marks, sensational terms and all-cap words of five or more letters except recognized names including SQZBX and NEIPA. Allow conservative case and punctuation cleanup. Reject semantic rewrites, including substituted first words, changed actions, negation and quantities. Retry failed classifications once within the call limit. Omit invalid individual stories without losing valid siblings.
+
+## 5. Data
+
+Use timezone-aware dates, HTTP(S) links, stable normalized URL hashes and Pydantic validation. The 1.0 payload accepts legacy records with optional new evidence fields. Generated files include data/frontpage.json, data/seen.json, public/index.html and public/feed.xml. Never hand-edit them. A seen ID means a settled decision, including rejected or capped stories. Unanswered items can retry. Invalid cache entries must not break the build.
+
+## 6. Inputs and privacy
+
+RSS only. Verify a new feed returns items before adding it. Source names must be unique, at most 40 characters. File order is rank. Respect enabled flags, skip patterns and config/overrides.yaml pin_top_lead and suppress URLs.
+
+### 6.2 Reader
+
+Ryan owns config/me.yaml, data/feedback.json and data/hidden.json. Less hides an event and its related reports, More expresses interest, Undo removes a vote. Apply source eligibility, suppression, age and hidden rules on every selection and restore. Do not hide the last eligible lead. Retain hidden records within the 14-day window. Keep reader and generated files, backups, journals, local diagnostics and .env outside Git. Disclose that OpenRouter receives new titles and snippets, existing headlines, interests and examples from up to 40 recent votes. Never include the key in diagnostics or backups.
+
+## 7. Operations
+
+### 7.2 Refresh
+
+Serialize refresh, render and restore using data/.build.lock. Hold data/.lock only for local consistency and recovery, never for feed or model calls. Reconcile reader changes before publication. Record per-source outcomes and counts, model/call usage, reported cost when available, and final outcome for scheduled, web and CLI attempts. Treat empty answers and incomplete coverage explicitly. Default maximum 12 model calls per run including retries, batches of 40. A call ceiling is not a dollar guarantee. No live calls for render, sample, status, doctor, backup or restore.
+
+### 7.2.1 Local actions
+
+Reader changes rebuild from saved stories, preserving the original fetch time. Render only refreshes derived HTML/RSS under the same locking and size rules. Re-rate deliberately reconsiders the full 14 days including saved stories off-feed. Preserve their headlines and eligible links, retain unanswered saved stories and remove irrelevant ones.
+
+### 7.4 Schedule
+
+Local launchd refresh at 06:30, 12:30 and 17:30. Show the last successful edition separately from a running, failed or partial attempt. Provide arb status and arb doctor.
+
+### 7.5 Server
+
+Loopback only. Validate form origin and size. Provide a missing-edition recovery view, a synthetic read-only sample and a deliberate refresh action. Support Less, More, Undo, settings, source toggles and re-rate. No automatic paid call on first visit.
+
+## 8. Recovery
+
+Use a restrictive local rollback journal covering reader state and generated outputs. Recover interrupted changes before another cooperating reader or writer proceeds. Preserve last-good recovery independently of current output. Provide private local backup, preview, validated explicit restore and pre-restore safety copy. Restore only known state files, never credentials or executable code. Preserve original fetch time. Record failures without replacing a good edition.
+
+## 9. Verification and boundaries
+
+Use offline fixtures for evidence, partial failures, switched sources, interrupted writes, recovery, render limits and first run. Full gate is uv run pytest -q. Phase 3 adds the local history below. Sections 11–13 govern watches, source imports, measurements, historical ABC backfill and the research dashboard. Calendars, voice pages and deployment remain future work.
+
+## 10. Phase 3 · Remember the industry
+
+### 10.1 Durable history
+
+Keep the 14-day wire and existing JSON/reader keys. SQLite in data/history.sqlite3 is authoritative for long-lived research, independent of front-page eligibility. Import a copy of the existing edition without fetching or reclassifying. Never invent missing articles from seen IDs or treat an import timestamp as an event date. Keep original story IDs, attribution, URL, published and observed times, retained excerpts, related evidence and revisions. Record dated edition membership and output hashes. Repeated observations must not create duplicate changes. Capture new eligible clusters before column limits, and retain changed feed text at previously observed URLs as evidence for review.
+
+### 10.2 Identities and corrections
+
+Distinguish an organization, its aliases, owner and brands, and each physical site with city and county. Preserve separate tenants and ambiguous names. Allow manual association and correction. Treat a report as unreviewed until a reader assigns a stage. Store event kind, stage, jurisdiction, occurrence and effective dates, evidence and uncertainties separately. An opening requires a reviewed operating site and supporting evidence. Count distinct confirmed sites, never headlines or permit applications. Link follow-up reports to the same event and preserve the original records. Support undo and retain the timeline and reason for corrections. Apply explicit headline corrections to the local wire and RSS without changing the underlying source record, private notes or provider input. Corrections persist across builds.
+
+### 10.3 Daily use
+
+Provide searchable history, a brewery and site directory, event detail, saved research and changes since last review. Offer one-action save from the wire, removal from Saved without erasing history, private notes, and explicit resume. Viewing a page never marks it read. Caught up advances only through the displayed change sequence, with undo. Keep controls accessible by keyboard and dictation, with short arb commands and no JavaScript. Keep private research out of provider requests, RSS and the generated front page.
+
+### 10.4 Recovery and acceptance
+
+Use the reader lock and file journal for atomic history and edition changes. Include history in named backups, validate before restoring, and keep history intact when using older backups or last-good edition recovery. Allow a named history-only restore even when the backed-up edition has expired. Preserve the current JSON edition and reader files, and regenerate its derived views when available. Provide a dry migration preview, safety copy and reversible way to pause and resume history without deleting research. Keep history and temporary database files outside Git. No paid request for any history action.
+
+Test the SQZBX scenario with fictional fixtures. An announcement, duplicate report, subsequent opening and correction should resolve to one site and one opening after restart. Verify original evidence, reader state, migration counts, repeated imports, save beyond 14 days, cursor boundaries, correction and undo, export/restore and rollback on interrupted writes.
+
+## 11. Phase 4 · Professional decision support
+
+### 11.1 Local desk
+
+Provide a single local decision desk with short commands and links from the wire and research pages. Begin with overdue or due decisions, upcoming checks, watch matches and unresolved evidence. A decision card links the source, event history, reason and next check. Show empty states, latest feed health and limits of coverage. No network, new model calls, unsolicited outreach, JavaScript, background tasks or simulated market figures. Rule and distribution details are reviewed event fields with the existing audit and undo behavior. Treat older records with missing fields as unknown.
+
+### 11.2 Competitive footprint
+
+Compare inclusive Central calendar dates with the immediately preceding equal-length period. Support geographic, organization and evidence filters. Use occurrence dates, distinct physical site identities and documented reviews. Count opening and expansion sites together only for Operating with supporting evidence. Separate permanent closures, moves, pauses, ownership changes and plans. Show the contributing records, undated and unverified leads separately. Do not convert article dates, mentions, applications, host/tenant associations or missing reports into market changes. Current review values can revise historical comparisons.
+
+### 11.3 Rules and distribution
+
+Surface rule reports from the wire even before manual review. Track jurisdiction, document number, procedural step, affected activity, exceptions, deadlines, effective date, next verification and official link. Never infer a permission to sell. Track brand, distributor, territory, channel, validity dates, explicit exclusivity and evidence. Separate sightings, unknowns, future and ended relationships from current documented coverage. Filter locally and retain links to the underlying records.
+
+### 11.4 Watch and act
+
+Allow direct following of an event or organization and reusable text watches for businesses, distributors, subjects or places. Match linked coverage and show why each matched. Unfollow and restore without losing history. Keep watches independent of preferences and Caught up. Persist one editable follow-up per event with category, account, reason, next action, due date, outcome and status. Offer one-action defaults, snooze, complete and reopen. Changing a stage updates the linked record without contacting anybody or converting a prospect into a sale. Show deadlines separately from snoozable tasks. Keep research, watches and tasks private in existing SQLite snapshots. Browsing and exporting never change state.
+
+### 11.5 Weekly brief
+
+Provide an evidence-linked, printable weekly review with a downloadable local text version. Default to the last seven Central dates through today. Group new, changed and corrected coverage by event, distinguish observations from confirmed changes, include current unresolved questions, watch matches and pending checks. State the date basis and coverage limitations. Preserve reader cursor and private notes. Exports are user-initiated, private and never published.
+
+### 11.6 Acceptance
+
+Verify duplicate and linked coverage, distinct-site counting, uncertain and undated reports, period boundaries, corrections, future and expired territories, ambiguous rules, watch changes, lead lifecycle, backup and restart, privacy and read-only exports with isolated fixtures. An operator can locate a material development, inspect evidence, track a next step and resume it. Section 12 adds separate source research.
+
+## 12. Phase 5 · Sources and measurements
+
+### 12.1 Scope and recovery
+
+Keep the scheduled wire unchanged. An explicit arb sync fetches bounded public reports without credentials or model calls. Allow selecting a single source or pausing one independently. Show purpose, official or discovery link, last attempt, last success, counts, parse or transport failures and retained older results. A failed or removed source must leave earlier observations and reviewed events intact. Keep versions by source and record, with observation time, origin, period where known and content digest. No changes from browsing. Use locked private SQLite storage, history pause and existing backup and recovery.
+
+### 12.2 Research inbox
+
+Start with Arkansas ABC weekly applications and monthly permit changes. Keep business fields, identifiers, county where available and source pages. Exclude individual applicant data. Separate active permit lookups, board dispositions, legislative steps, municipal and county records, and brewery and distributor statements via dated, linked local capture. Allow separate actions and conflicting evidence. Supplement with an Arkansas brewery directory snapshot and beer-related regional reporting. Support search, filtering, dismissal and review. Promote deliberately into existing event history with provenance and unreviewed status. Revisions must preserve reviews. No inference of authority, operation, closure, distribution or complete coverage.
+
+### 12.3 Comparable measurements
+
+Show Arkansas TTB quarterly barrel measures, TTB annual Arkansas permitted brewery counts, TTB national monthly measures (production, taxable removals by bottles/cans and kegs, tax-free exports, stocks on hand and reporting breweries), Arkansas DFA Beer Monthly Revenue lines in dollars across three fiscal years (beer tax, enforcement act, liquor-malt, hard cider and total revenue) and Bureau of Labor Statistics (BLS) monthly beer CPI, brewery and metal can PPI, and Arkansas food services and drinking places employment. Include report links, period end, lag, units, revisions, same-period prior-year absolute and percentage comparisons only for matching measures, and clearly labeled derived KPIs (trailing 12-month or 4-quarter flow totals, US draft share, Arkansas share of US production and inventory-to-removals cover) with documented formulas. Keep suppressed and missing values distinct from zero. Do not extrapolate individual results, market share or retail demand.
+
+### 12.4 Optional own-business data
+
+Preview and validate a local aggregate CSV before explicit replacement. Reconcile by SKU, period and unit. Show days of supply, sell-through, packaging cost and lead-time exposure with documented formulas. Preserve missing data, reject duplicates and invalid values, support undo and keep figures out of requests, public files, briefs and logs. Local snapshots are private and unencrypted.
+
+### 12.5 Acceptance
+
+Exercise real-format fixtures, partial failures, replay, correction, independent pause, promotion and restored history, missing periods and private import rollback. Document source limits, short commands and recovery. No new automatic network jobs.
+
+## 13. Phase 6 · Historical research and alerts
+
+### 13.1 Historical ABC imports
+
+Offer an explicit, bounded, resumable backfill for both ABC lists. Skip the current report handled by sync. Preview the plan, cap each batch, support a retry of failed documents, and record source links, attempts, outcomes and counts per document. Respect history and connector pauses. Use the original parsers, stage records only, preserve newer versions, review decisions and current sync health. Reject ambiguous or incomplete layouts. Persist completed work per report without holding the archive lock during downloads. No new scheduler or model calls.
+
+### 13.2 Research dashboard
+
+Expose an offline, printable dashboard through short commands and local navigation. Show research workload, source failures and freshness, the latest available periods, archive progress, geographic coverage, market trends and possible identity matches. Separate stale checks from old reporting periods. Use explicit local thresholds and show paused, failed and never-checked sources. Alerts are local and computed on read.
+
+### 13.3 Coverage and trends
+
+Compare ABC application and permit-action record counts by county and month, using week ending and effective date respectively. Include unknown and out-of-state rows separately. Support filtering and source drill-down. Never interpret absence as no activity or count a permit as a brewery. Plot comparable measures individually with dates, units, source links, visible numeric values and gaps for missing or suppressed periods. Distinguish zero. No interpolation or private operating figures.
+
+### 13.4 Entity review
+
+Suggest possible organization relationships from directory and application records and existing event identities. Show the evidence and reason. Allow explicit same or different decisions, undo, audit and renewed review after evidence changes. Retain separate sites, records and event histories. Never automatically merge, assign ownership or change footprint counts.
+
+### 13.5 Acceptance
+
+Exercise partial and repeated backfills, recovery, pause, current health and review preservation, alert boundaries, geographic filters, missing periods, stale identity decisions, undo, private data exclusion and read-only page loads. Reuse existing SQLite backups and loopback form safeguards.
