@@ -23,7 +23,7 @@ ALLOWED_CAPS = frozenset({"NASDAQ", "NEIPA", "SQZBX"})
 _WORD = re.compile(r"[A-Za-z]+")
 
 Headline = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=15, max_length=95)
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)
 ]
 SubLine = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=20, max_length=140)

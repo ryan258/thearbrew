@@ -46,7 +46,10 @@ def begin(root, now, model, rerate):
     previous = {s["name"]: s.get("last_success") for s in last.get("sources", [])}
     if not previous and isinstance(last.get("previous"), dict):
         previous = last["previous"]
-    report = dict(previous=previous, at=now.isoformat(), state="running", model=model, calls=0, costs=[],
+    streaks = dict(last["streaks"]) if isinstance(last.get("streaks"), dict) else {}
+    streaks.update({s["name"]: s.get("failures", 0) for s in last.get("sources", [])})
+    streaks = {k: v for k, v in streaks.items() if type(v) is int}
+    report = dict(previous=previous, streaks=streaks, at=now.isoformat(), state="running", model=model, calls=0, costs=[],
                   mode="re-rate" if rerate else "refresh", sources=[], unanswered=0,
                   limited=False, rejected=0, pid=os.getpid())
     save(root, report)
@@ -84,5 +87,9 @@ def summary(report, generated, now):
         detail += f" · {report['unanswered']} unanswered"
     if report.get("rejected"):
         detail += f" · {report['rejected']} invalid"
+    failing = [s["name"] for s in sources
+               if not s["ok"] and type(s.get("failures")) is int and s["failures"] >= 3]
+    if failing:
+        detail += " · Failing 3+ runs: " + ", ".join(failing)
     stamp = datetime.fromisoformat(report["at"]).astimezone().strftime("%b %d %H:%M %Z")
     return f"{edition} · {report['mode']} {stamp} {state} · {ok}/{len(sources)} feeds checked · {usage(report)} {detail}"

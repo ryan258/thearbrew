@@ -64,7 +64,8 @@ def test_status_defaults_to_reported():
         {"status": "rumor"},
         {"column": "sports"},
         {"published_at": datetime(2026, 12, 12, 18)},  # naive
-        {"headline": "Too short"},
+        {"headline": "   "},
+        {"headline": "x" * 301},
         {"headline": "Walmart expands drone delivery to Rogers!"},
         {"url": "javascript:alert(1)"},
         {"impact": 6},

@@ -7,9 +7,11 @@ from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
 from xml.sax.saxutils import escape
 
+import httpx
 import pytest
 import yaml
 
+import health
 import ingest
 import reader
 from models import Columns, FrontpagePayload, RelatedLink, StoryItem, TopLead
@@ -709,3 +711,100 @@ def test_overlapping_builds_run_one_after_the_other(site, monkeypatch):
     assert waited
     saved = [s.headline for s in ingest.load_state(site / "data" / "frontpage.json")]
     assert sorted(saved) == sorted([A[0], B[0], C[0]])
+
+
+# --- Source headline length (spec.md section 4.2) --------------------------
+
+
+@pytest.mark.parametrize("title", [
+    "Lost Forty Brewing will close its Little Rock production facility and taproom after twelve years in business",
+    "Flyway closes",
+])
+def test_headline_length_never_drops_a_story(site, title):
+    site.feeds[OUTLET] = rss((title, "https://o.test/1", 1))
+    assert ingest.build(site, NOW).top_lead.headline == title
+    assert len(site.model.calls) == 1
+
+
+def test_very_long_headline_is_cut_at_a_word_boundary(site):
+    site.feeds[OUTLET] = rss((" ".join(["brewery"] * 60), "https://o.test/1", 1))
+    assert ingest.build(site, NOW).top_lead.headline == " ".join(["brewery"] * 37)
+
+
+# --- No reported lead (spec.md section 2.1) --------------------------------
+
+
+GARAGE = "Rogers drafts plan for new downtown garage"
+
+
+def test_no_lead_does_not_resend_classified_or_rejected_items(site):
+    off = "Weather turns colder across the state"
+    site.feeds[OUTLET] = rss((GARAGE, "https://o.test/1", 1), (off, "https://o.test/2", 1))
+    site.model.rules.update({GARAGE: {"status": "proposed"}, off: {"relevant": False}})
+    for hour in range(3):
+        with pytest.raises(ingest.BuildError, match="no reported story"):
+            ingest.build(site, NOW + timedelta(hours=hour))
+    assert len(site.model.calls) == 1
+    assert not (site / "data/frontpage.json").exists()
+
+
+def test_held_story_is_published_once_a_reported_story_arrives(site):
+    site.feeds[OUTLET] = rss((GARAGE, "https://o.test/1", 1))
+    site.model.rules[GARAGE] = {"status": "proposed"}
+    with pytest.raises(ingest.BuildError):
+        ingest.build(site, NOW)
+    site.feeds[OUTLET] = rss(LEAD)  # the held item has left its feed by now
+    p = ingest.build(site, NOW + timedelta(hours=1))
+    assert {s.headline for s in all_stories(p)} == {GARAGE, LEAD[0]}
+    assert site.model.sent_titles() == [GARAGE, LEAD[0]]
+    assert not (site / "data/held.json").exists()
+
+
+# --- Rate limits and failing sources (spec.md section 7.2) -----------------
+
+
+def too_many(url):
+    request = httpx.Request("GET", url)
+    return httpx.HTTPStatusError("429", request=request, response=httpx.Response(429, request=request))
+
+
+@pytest.mark.parametrize("failures,recovers", [(1, True), (2, False)])
+def test_rate_limited_feed_is_retried_once(site, monkeypatch, failures, recovers):
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        if len(calls) <= failures:
+            raise too_many(url)
+        return rss(LEAD)
+
+    monkeypatch.setattr(ingest, "fetch_feed", fetch)
+    monkeypatch.setattr(ingest.time, "sleep", lambda s: None)
+    sources = [{"name": "Outlet", "url": OUTLET}]
+    if recovers:
+        assert len(ingest.fetch_all(sources, NOW)) == 1
+    else:
+        with pytest.raises(ingest.BuildError):
+            ingest.fetch_all(sources, NOW)
+    assert len(calls) == 2
+
+
+def test_only_same_host_feeds_are_spaced(monkeypatch):
+    events = []
+    monkeypatch.setattr(ingest, "fetch_feed", lambda url: events.append(url) or rss(LEAD))
+    monkeypatch.setattr(ingest.time, "sleep", lambda s: events.append("pause"))
+    urls = ["https://news.test/a", "https://news.test/b", "https://other.test/c"]
+    ingest.fetch_all([{"name": f"Feed {i}", "url": u} for i, u in enumerate(urls)], NOW)
+    assert events == [urls[0], "pause", urls[1], urls[2]]
+
+
+def test_source_failing_three_runs_is_named_until_it_recovers(site):
+    site.feeds[OUTLET] = rss(LEAD)  # City Hall is down
+    def summary(hour):
+        ingest.build(site, NOW + timedelta(hours=hour))
+        return health.summary(health.read(site), NOW, NOW)
+    assert "Failing" not in summary(0)
+    assert "Failing" not in summary(1)
+    assert "Failing 3+ runs: City Hall" in summary(2)
+    site.feeds[CITY] = rss(LEAD)
+    assert "Failing" not in summary(3)

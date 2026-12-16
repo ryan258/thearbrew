@@ -15,6 +15,7 @@ import logging
 import os
 import re
 import sys
+import time
 import unicodedata
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
@@ -54,6 +55,8 @@ TEMPLATES = ROOT / "templates"
 WINDOW = timedelta(days=14)
 LEAD_WINDOW = timedelta(hours=72)
 FETCH_TIMEOUT = 15
+SAME_HOST_PAUSE = 2.5  # seconds between feeds on one host; Google News rate-limits bursts
+RETRY_AFTER_429 = 10
 BATCH_SIZE = 40
 COLUMN_CAP = 10
 FILLER_FLOOR = 3  # impact-1 stories only fill a column holding fewer than this
@@ -124,6 +127,16 @@ def fetch_feed(url: str) -> bytes:
         return bytes(body)
 
 
+def fetch_politely(url: str) -> bytes:
+    try:
+        return fetch_feed(url)
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code != 429:
+            raise
+    time.sleep(RETRY_AFTER_429)
+    return fetch_feed(url)
+
+
 def subscriber(url):
     return "/subscriber/" in str(url).lower()
 
@@ -153,7 +166,7 @@ def is_skipped(title: str, patterns: list[re.Pattern]) -> bool:
 
 def fetch_all(sources: list[dict], now: datetime) -> list[Raw]:
     """Every entry from every enabled source. A failed source is skipped."""
-    items, tried, ok = [], 0, 0
+    items, tried, ok, hosts = [], 0, 0, set()
     skips = skip_patterns(sources)
     for rank, src in enumerate(sources):
         if not src.get("enabled", True):
@@ -162,9 +175,14 @@ def fetch_all(sources: list[dict], now: datetime) -> list[Raw]:
         result = dict(name=src["name"], ok=False, entries=0, skipped=0)
         if (report := health.current.get()) is not None:
             result["last_success"] = report["previous"].get(src["name"])
+            result["failures"] = report["streaks"].get(src["name"], 0) + 1  # reset below on success
             report["sources"].append(result)
+        host = urlsplit(src["url"]).netloc
+        if host in hosts:
+            time.sleep(SAME_HOST_PAUSE)
+        hosts.add(host)
         try:
-            feed = feedparser.parse(fetch_feed(src["url"]))
+            feed = feedparser.parse(fetch_politely(src["url"]))
             if feed.bozo and not feed.entries:
                 raise ValueError(f"not a feed: {feed.get('bozo_exception')}")
             entries = feed.entries
@@ -173,7 +191,7 @@ def fetch_all(sources: list[dict], now: datetime) -> list[Raw]:
             log.warning("source failed: %s: %s", src["name"], result["error"])
             continue
         ok += 1
-        result.update(ok=True, entries=len(entries))
+        result.update(ok=True, entries=len(entries), failures=0)
         result["last_success"] = now.isoformat()
         for e in entries[:1000]:
             try:
@@ -237,8 +255,13 @@ def new_facts(text: str, source: str) -> list[str]:
     return added
 
 
+def fit_headline(title: str) -> str:
+    return title if len(title) <= 300 else title[:301].rsplit(" ", 1)[0][:300]
+
+
 def needs_rewrite(title: str) -> bool:
-    return bool(froth_problems(title)) or not 15 <= len(title) <= 95
+    # Style only. A rewrite may not change words, so it could never fix a length.
+    return bool(froth_problems(fit_headline(title)))
 
 
 # --- Classify -------------------------------------------------------------
@@ -286,8 +309,8 @@ alcohol law.
 cluster_with: the id of an existing story, or of another item in this request, that \
 reports the same event. Same event only, not same topic. Otherwise null.
 
-headline: null unless rewrite_headline is true. Then one plain headline of 15 to 95 \
-characters. Only change casing, whitespace and terminal punctuation. Preserve names, \
+headline: null unless rewrite_headline is true. Then the same headline, plain. \
+Only change casing, whitespace and terminal punctuation. Preserve names, \
 actions, uncertainty, quantities, units and negations. Keep SQZBX and NEIPA capitalized.
 why_it_matters: null unless impact is 4 or 5. If useful, copy one complete sentence \
 verbatim from the snippet (20 to 140 characters). Never infer an outcome or legal effect.
@@ -425,12 +448,12 @@ def classify(
 def build_item(raw: Raw, c: Classification) -> TopLead:
     """A validated story. Raises ValueError when the item fails."""
     source = f"{raw.title} {raw.snippet}"
-    headline = raw.title
-    if needs_rewrite(raw.title):
+    title = headline = fit_headline(raw.title)
+    if needs_rewrite(title):
         if not c.headline:
             raise ValueError("a headline rewrite was required but none was returned")
         headline = " ".join(c.headline.split())
-        if headline.rstrip(".!?…").casefold() != raw.title.rstrip(".!?…").casefold():
+        if headline.rstrip(".!?…").casefold() != title.rstrip(".!?…").casefold():
             raise ValueError("Only change case or terminal punctuation")
         if added := new_facts(headline, source):
             raise ValueError(f"rewrite adds words not in the source: {', '.join(added)}")
@@ -711,6 +734,17 @@ def load_state(path: Path) -> list[TopLead]:
     return stories
 
 
+def load_held(path: Path) -> list[TopLead]:
+    """Classified stories waiting for a reported lead (spec.md section 2.1)."""
+    try:
+        return [TopLead.model_validate(s) for s in json.loads(path.read_text())]
+    except FileNotFoundError:
+        return []
+    except (ValueError, TypeError, OSError):
+        log.warning("Ignoring unreadable held stories")
+        return []
+
+
 def load_seen(path: Path, cutoff: datetime) -> dict[str, datetime]:
     """Ids already decided (spec.md section 7.2), still inside the window."""
     try:
@@ -813,9 +847,12 @@ def _build(root: Path, now: datetime, rerate: bool) -> FrontpagePayload:
         previous = load_state(root / "data/frontpage.json")
         if not previous and (root / storage.GOOD).exists():
             raise BuildError("edition unreadable. Preview arb restore good")
-        if not previous:
+        held_path = root / "data/held.json"
+        if not previous and not held_path.exists():
             decided.clear()
-        saved = eligible(previous, sources, suppressed, now)
+        published = {s.id for s in previous}
+        held = [s for s in load_held(held_path) if s.id not in published]
+        saved = eligible(previous + held, sources, suppressed, now)
         profile = reader_profile(root)
     carried = [] if rerate else saved
     seen = {s.id for s in carried} | {url_id(str(l.url)) for s in carried for l in s.related_links} | set(decided)
@@ -887,15 +924,26 @@ def _build(root: Path, now: datetime, rerate: bool) -> FrontpagePayload:
                 history.record(db, stories, now, url_id, built=built, raw_updates={
                     i: r for i, r in observed.items() if r.source_name in enabled and i not in excluded
                 })
-        lead = pick_lead(stories, pin_id, now)
-        payload, page = render_fitted(lead, fill_columns(stories, lead), now, names, history.corrections(root))
-        prune_hidden(root, cutoff)
-        files = outputs(root, payload, page)
-        files[root / "data" / "seen.json"] = (
-            json.dumps({k: v.isoformat() for k, v in sorted(decided.items())}, indent=2).encode() + b"\n"
-        )
-        history.remember(root, [], now, url_id, files, payload)
-        write_all(files)
+        seen_json = json.dumps({k: v.isoformat() for k, v in sorted(decided.items())}, indent=2).encode() + b"\n"
+        no_lead = None
+        try:
+            lead = pick_lead(stories, pin_id, now)
+        except BuildError as exc:
+            # Keep the prior page, but commit what was paid for. Held first: it is outside the journal.
+            no_lead = exc
+            waiting = [s.model_dump(mode="json") for s in stories if s.id not in published]
+            storage.atomic(held_path, json.dumps(waiting).encode())
+            storage.atomic(root / "data/seen.json", seen_json)
+        else:
+            payload, page = render_fitted(lead, fill_columns(stories, lead), now, names, history.corrections(root))
+            prune_hidden(root, cutoff)
+            files = outputs(root, payload, page)
+            files[root / "data" / "seen.json"] = seen_json
+            history.remember(root, [], now, url_id, files, payload)
+            write_all(files)
+            held_path.unlink(missing_ok=True)
+    if no_lead:  # raised after the lock, so the transaction above commits
+        raise no_lead
     log.info("wrote %d stories, page %d bytes", 1 + sum(len(v) for _, v in payload.columns), len(page.encode()))
     return payload
 
