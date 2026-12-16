@@ -2,7 +2,7 @@
 
 **What changed in Arkansas beer?** Run `arb` to open [the local wire](http://localhost:8788/) or `arb map` to see the edition on [an Arkansas map](http://localhost:8788/map). Run `arb status` to check the last refresh. Use `arb doctor` if anything looks wrong.
 
-[Research dashboard and backfill](docs/dashboard.md) · [Sources and measurements](docs/research.md) · [Decision desk guide](docs/decision-desk.md) · [Research guide](docs/history.md) · [Editorial rules](public/about.html) · [Contract](spec.md) · [Professional roadmap and original review](docs/professional-review.md) · [Port history](docs/plan.md)
+[Research dashboard and backfill](docs/dashboard.md) · [Sources and measurements](docs/research.md) · [Decision desk guide](docs/decision-desk.md) · [Research guide](docs/history.md) · [Editorial rules](public/about.html) · [Contract](spec.md) · [Review and roadmap](docs/review-2026-12-16.md) · [Original review](docs/professional-review.md) · [Port history](docs/plan.md)
 
 ## Daily use
 
@@ -14,7 +14,7 @@ The Board follows competitive changes. The Rules follows regulatory developments
 
 **Less** hides that event. **More** expresses interest. Numbered buttons support dictation. Undo is available immediately and in Settings for the newest 40 taps. The server refuses to remove the last eligible lead. A disabled source or suppression still applies after Undo. Interests and recent examples help break ranking ties. They do not train model weights.
 
-The saved edition time is independent of the latest refresh attempt. Settings shows feed counts, failures, the current model and the call ceiling. A partial result can have missing feeds, invalid items or unanswered batches. An edition older than 24 hours is stale. An old edition without a recorded refresh shows unknown coverage.
+The saved edition time is independent of the latest refresh attempt. Settings shows feed counts, failures, the current model and the call ceiling. A partial result can have missing feeds, invalid items or unanswered batches. A feed that has failed three refreshes in a row is named next to the edition status. An edition older than 24 hours is stale. An old edition without a recorded refresh shows unknown coverage.
 
 ## Remember the industry
 
@@ -26,7 +26,7 @@ Open [Changes](http://localhost:8788/changes) to pick up where you left off. **C
 
 | Command | What happens |
 |---|---|
-| `arb` | Open the saved edition. Opening it does not refresh it. |
+| `arb` | Open the saved edition. Opening it does not refresh it. Page-opening commands check that the local server answers first and print `arb restart` if it is down. |
 | `arb map` | See this edition's stories placed on an Arkansas map by the towns they name. |
 | `arb brews` | Check for a new state permit list and see which brewery permits are new, gone or changed. No model calls. |
 | `arb brews link polk <url>` | Record a brewery's website or social account. Any part of the name works if it's unique. |
@@ -61,7 +61,7 @@ Open [Changes](http://localhost:8788/changes) to pick up where you left off. **C
 | `arb render` | Regenerate HTML and RSS from a valid saved edition, without fetching or paying. |
 | `arb build` | Fetch enabled feeds. New items may incur OpenRouter charges. |
 | `arb rerate` | Fetch and reconsider the 14-day window including saved off-feed stories. May cost more. |
-| `arb backup` | Save a private, validated local snapshot, including the brewery database. |
+| `arb backup` | Save a private local snapshot, including the brewery database. Warns and still saves healthy history and brewery data if the edition is unreadable or missing. |
 | `arb restore` | List backup IDs. Preview or apply as described below. |
 | `arb log` / `arb slog` | Read the scheduled refresh or server log. |
 | `arb serve` | Start in the foreground. Stop with Control-C. |
@@ -84,7 +84,7 @@ For actual refreshes, create a private .env from .env.example only if missing. S
 
 ## Privacy and costs
 
-Refreshes contact enabled publishers and Google News. OpenRouter receives titles, source names, short feed summaries, existing headlines and IDs, and, when present, your interests and up to 40 recent vote examples. Keep private business notes out of interests. The server binds only to 127.0.0.1.
+Refreshes contact enabled publishers and Google News, pausing briefly between feeds on the same host and retrying once on HTTP 429. OpenRouter receives titles, source names, short feed summaries, existing headlines and IDs, and, when present, your interests and up to 40 recent vote examples. Keep private business notes out of interests. The server binds only to 127.0.0.1 and rejects requests whose `Host` header is not `localhost` or `127.0.0.1` on the serving port.
 
 Each classification request handles up to 40 items. At most one retry per item. ARB_MAX_CALLS defaults to 12 per run including retries, with a range of 0–100. Zero or invalid input disables model calls. This limits requests. Dollar cost depends on the model, input and output. Missing usage costs are shown as unavailable. Turning on a source requests a refresh. Scheduled jobs run independently of the browser.
 
@@ -99,12 +99,16 @@ History, desk and dashboard actions run locally. Watches, tasks, backfill logs, 
 | Bad settings or lost reader decisions | `arb restore` lists local snapshots |
 | Missing key or server | `arb doctor`, then check .env and the installed service |
 | Partial or failed refresh | Check Settings or `arb status` for failed sources, model limits and last edition. Retry with `arb build` when appropriate. |
-| No eligible lead | Check pins, hidden items, enabled feeds and age. An older edition remains available. |
+| No eligible lead | Check pins, hidden items, enabled feeds and age. An older edition remains available; classified stories, seen IDs and history from the run are still saved (`data/held.json`) so items are not billed twice. |
+| Notification: Refresh failed | `arb status`, then `arb log`. You get one more notification when it works again. |
+| Notification: Backup failed | `arb log` names the reason, usually a disconnected drive. The refresh itself still ran. |
 | Interrupted write | The next cooperating read or write rolls back the journal. Preserve data/.journal.json if recovery reports an error. |
 
 `arb restore good` preserves current reader decisions and the brewery database. Run `arb restore good --apply` to apply it. For a named backup, `arb restore ID` validates and previews, then prints the exact apply command. A named restore replaces preferences, votes, hidden stories, the saved edition and seen IDs. If the snapshot includes SQLite history or the brewery database (`data/breweries.sqlite3`), it validates and replaces those too, including watchlists, follow-ups and brewery links. Legacy snapshots, last-good recovery and `--history-only` restores preserve the current brewery database; legacy snapshots and last-good recovery also preserve current research. Each apply saves a safety copy first (including the brewery database when present) and rebuilds HTML and RSS with current eligibility rules. If the snapshot has no eligible lead, the restore rolls back. A safety copy of already damaged data may itself be unreadable.
 
 For an expired edition, preview `arb restore ID --history-only`. Add `--apply` to replace just the research archive, preserving the current wire and reader preferences. This replaces newer research too. Use the printed safety copy to undo. Older snapshots without SQLite cannot restore research.
+
+The first refresh of each day saves an automatic snapshot (its ID ends in `-auto`) and keeps the newest 30. Manual and safety snapshots are never pruned. To also keep a copy off this disk, create a folder on an external drive or in iCloud Drive and add it to .env, for example `ARB_BACKUP_DIR="/Volumes/Backup/arbrew"`. If the folder is missing, you get a notification and nothing is created. The brewery database is also exported as text to `data/breweries.sql` on every change and is rebuilt from it if the database file goes missing.
 
 Snapshots live in data/backups/ with owner-only file permissions. They contain private data and are unencrypted. They omit .env, code, source definitions, overrides, logs and generated public files. Copy snapshots and your separately maintained source and override configurations to protected external storage for disk-loss recovery. Place an exported snapshot back in data/backups/ under its original ID to preview it. Local snapshots alone cannot cover a lost disk.
 
@@ -132,4 +136,4 @@ done
 
 Change [spec.md](spec.md) before code. Verify a new RSS feed returns useful items before adding it to config/sources.yaml. Order determines source preference. Set pin_top_lead or suppress in config/overrides.yaml. Keep names unique and within 40 characters. Generated files and private reader state are ignored by Git.
 
-The pipeline in scripts/ingest.py uses models.py for validation, reader.py for preferences and locks, storage.py for rollback and snapshots, health.py for refresh diagnostics and ops.py for offline maintenance. scripts/history.py owns the private SQLite event history, revisions and reading position. scripts/desk.py derives the decision views and handles local watches and tasks. scripts/connectors.py reads public source formats. scripts/research.py handles intake, archive versions, comparisons and private imports. scripts/backfill.py stages bounded historical ABC PDFs. scripts/insights.py derives the offline research dashboard, source alerts, county coverage, market trends and pairwise identity review. scripts/brews.py checks the Arkansas ABC monthly permit list for brewery changes and scripts/brewdb.py maintains data/breweries.sqlite3. scripts/places.py renders the offline Arkansas map view for the current edition and active brewery permits. scripts/server.py serves the local interface. Scheduled, web and command-line builds share one build lock. Test recovery and research in isolation with `uv run pytest -q tests/test_recovery.py tests/test_history.py tests/test_desk.py tests/test_research.py tests/test_insights.py tests/test_places.py tests/test_brews.py tests/test_brewdb.py`.
+The pipeline in scripts/ingest.py uses models.py for validation, reader.py for preferences and locks, storage.py for rollback and snapshots, health.py for refresh diagnostics and ops.py for offline maintenance. scripts/history.py owns the private SQLite event history, revisions and reading position. scripts/desk.py derives the decision views and handles local watches and tasks. scripts/connectors.py reads public source formats. scripts/research.py handles intake, archive versions, comparisons and private imports. scripts/backfill.py stages bounded historical ABC PDFs. scripts/insights.py derives the offline research dashboard, source alerts, county coverage, market trends and pairwise identity review. scripts/brews.py checks the Arkansas ABC monthly permit list for brewery changes and scripts/brewdb.py maintains data/breweries.sqlite3 (with diffable SQL export in data/breweries.sql). scripts/places.py renders the offline Arkansas map view for the current edition and active brewery permits. scripts/server.py serves the local interface. Scheduled, web and command-line builds share one build lock. Test recovery, scripts and research in isolation with `uv run pytest -q tests/test_recovery.py tests/test_scripts.py tests/test_history.py tests/test_desk.py tests/test_research.py tests/test_insights.py tests/test_places.py tests/test_brews.py tests/test_brewdb.py`.

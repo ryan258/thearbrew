@@ -43,7 +43,7 @@ Current coverage requires a Distribution event, Confirmed stage, citation, brand
 
 ## Watchlist and opportunities
 
-- [Watchlist](http://localhost:8788/watch) accepts an event, organization, distributor, place or keyword. A research page can follow its recorded organization in one action. Matches use case-insensitive text fragments in the corresponding fields and source text, including linked reports. They explain the field or source match. Similar names need review. Unfollow disables a watch. Restore enables it again. Watches do not affect impact, ranking or Caught up.
+- [Watchlist](http://localhost:8788/watch) accepts an event, organization, distributor, place or keyword. A research page can follow its recorded organization in one action. Matches use case-insensitive whole words or phrases in the corresponding fields and source text, including linked reports, never fragments of a word. They explain the field or source match. Similar names need review. Unfollow disables a watch. Restore enables it again. Watches do not affect impact, ranking or Caught up.
 - [Follow-ups](http://localhost:8788/opportunities) gives each event one editable task. Choose an event in the queue or use **Plan follow-up** on the research page. The original evidence and current event stage stay linked. An account can be a prospect, partnership or research subject. A change in stage is visible on the same task. There is no automatic conversion or outreach.
 - Tasks sort by due date with completed items last. Snooze advances seven days from the later of today and the existing due date. A snoozed task returns to Open when due. Reopen sets today as the due date. Changes from a stale form are rejected. Saving a task sets the research resume point.
 
