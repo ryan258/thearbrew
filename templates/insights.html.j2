@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+{% set tabs={'/dashboard':'Research dashboard','/alerts':'Source alerts','/coverage':'County coverage','/trends':'Market trends','/matches':'Identity review'} %}
+<title>{{ tabs.get(path,'Research') }} · The AR Brew</title>
+<style>
+*{box-sizing:border-box}body{max-width:66rem;margin:auto;padding:1rem 1rem 5rem;background:#fafaf7;color:#162e27;font:18px/1.5 system-ui;overflow-wrap:anywhere}
+a{color:#145640;text-underline-offset:4px}nav,.row{display:flex;align-items:center;gap:.65rem 1rem;flex-wrap:wrap}nav{border-bottom:3px double #45675a}nav a,summary{padding:.7rem 0}
+[aria-current],.warn{font-weight:bold;color:#8b3416}h1,h2,h3{font-family:Georgia,serif;line-height:1.15}p,h3{margin:.5rem 0}h2{margin:2rem 0 .7rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.8rem}.tile{padding:1rem;background:#e5efe7;border-left:4px solid #24543e}.tile b{display:block;font:700 1.9rem Georgia}
+article,details{padding:.7rem 0;border-bottom:1px solid #b8c9c1}button,select{font:inherit;padding:.65rem;max-width:100%;border:1px solid #51675e;border-radius:.35rem;background:white;color:inherit}
+button,summary{cursor:pointer;font-weight:bold}button.primary{background:#164f3b;color:white}:focus-visible{outline:3px solid #ac470c;outline-offset:3px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:.55rem .25rem;border-bottom:1px solid #cbd7cc}th:first-child{text-align:left}
+.track{background:#dbe6df;min-width:1rem;height:1rem}.bar{height:100%;background:#216450}.plot{width:48%}small{color:#41584f}
+@media(max-width:34rem){.plot{width:23%}table{font-size:1rem}}
+@media print{nav,button,form{display:none}article,tr{break-inside:avoid}.bar{print-color-adjust:exact}}
+</style></head><body>
+<nav><a href="/">The AR Brew</a><a href="/desk">Desk</a><a href="/sources">Inbox</a><a href="/market">Market</a></nav>
+<nav aria-label="Research">{% for href,label in tabs.items() %}<a href="{{ href }}"{% if path==href %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<main>{% if error %}<p role="alert">{{ error }}</p>{% else %}
+<h1>{{ tabs[path] }}</h1>
+{% if path=='/dashboard' %}
+<p>Local archive · {{ today }} Central · <a href="/sources#health">Manage sources</a></p>
+<div class="grid">
+{% for href,num,label in [('/sources',workload.pending,'pending leads'),('/sources?status=accepted',workload.accepted,'accepted leads'),('/alerts',alerts|length,'sources to check'),('/matches',pending|length,'possible matches'),('/coverage',counts|length,'location groups'),('/alerts#archive',failures,'archive failures')] %}
+<a class="tile" href="{{ href }}"><b>{{ num }}</b>{{ label }}</a>{% endfor %}</div>
+<p>{{ workload.dismissed }} dismissed · <a href="/changes">Changes since catch-up</a> · <a href="/opportunities">Follow-ups</a></p>
+{% endif %}
+{% if path in ('/dashboard','/alerts') %}
+<h2>Source checks</h2>
+<p>Check age runs from the last successful sync. Period age runs from the latest week ending, effective date or measurement end. Limits are local reminders.</p>
+{% for s in (alerts if path=='/dashboard' else sources) %}
+<article><h3>{{ s.label }}</h3><p class="{{ 'warn' if s.flags }}">{{ s.flags|join(' · ') or 'Within limits' }}</p>
+<p>Last success {{ s.success[:10] if s.success else '—' }} UTC · Check limit {{ s.check }} days{% if s.period %} · Latest {{ s.latest or '—' }} · Period limit {{ s.period }} days{% endif %}</p>
+<code>arb sync {{ s.name }}</code> · <a href="/sources#health">Source controls</a></article>
+{% else %}<p>All sources within reminder limits.</p>{% endfor %}
+{% if path=='/dashboard' %}
+<h2>Latest measurements</h2><div class="grid">{% for c in charts %}<a class="tile" href="/trends#series{{ loop.index }}">{{ c.title }}<b>{{ c.latest.value if c.latest.value is not none else '—' }}</b>{{ c.unit }} · {{ c.latest.period }}</a>{% else %}<p>Run <code>arb sync</code> to collect reports.</p>{% endfor %}</div>
+{% endif %}
+<h2 id="archive">ABC archive</h2>
+<p>Run <code>arb backfill --preview</code> to inspect the next batch. Use <code>arb backfill</code> to stage one older report per source. Use <code>arb backfill --retry</code> to include failures.</p>
+<p>{{ archive|length }} entries · {{ failures }} failed · <a href="/coverage">Inspect county records</a></p>
+{% if path=='/alerts' %}{% for url,a in archive %}<article>
+{% if url.startswith('https://') %}<a href="{{ url }}">{{ url.split('/')[-1] }}</a>{% else %}{{ a.source }} index{% endif %}
+<p>{{ a.attempt[:10] }} · {{ a.attempts }} attempts · {% if a.error %}<strong class="warn">{{ a.error }}</strong>{% else %}{{ a.added }} added of {{ a.matched }} · {{ a.matched - a.added }} existing keys kept{% endif %}</p></article>{% endfor %}{% endif %}
+{% elif path=='/coverage' %}
+<p>All archived ABC rows, including dismissed leads. Applications use week ending. Actions use effective date. Counts reflect imported reports only. Missing coverage cannot establish inactivity.</p>
+<form class="row"><label>Month <select name="month"><option value="">All months</option>{% for m in months %}<option{% if m==month %} selected{% endif %}>{{ m }}</option>{% endfor %}</select></label><button>Show counties</button></form>
+{% if county %}<h2 id="records">{{ county }} · {{ month or 'All months' }}</h2>
+{% for r in records %}<article><a href="{{ r.url }}">{{ r.title }}</a><p>{{ r.period }} · {{ r.source }} · {{ r.status }} · {{ r.detail }}</p>
+{% if r.status=='accepted' %}<a href="/event?id={{ r.id }}">History</a>{% else %}<a href="/sources?source={{ r.source }}&amp;status=all&amp;q={{ r.document|urlencode }}">Find in inbox</a>{% endif %}</article>
+{% else %}<p>No rows for this selection.</p>{% endfor %}{% endif %}
+<table><caption>{{ month or 'All months' }} · Choose a location for records</caption><thead><tr><th>Location</th><th>Applications</th><th>Actions</th></tr></thead><tbody>
+{% for place,n in counts %}<tr><th scope="row"><a href="/coverage?month={{ month|urlencode }}&amp;county={{ place|urlencode }}#records">{{ place }}</a></th><td>{{ n.applications }}</td><td>{{ n.changes }}</td></tr>{% else %}<tr><td colspan="3">No archived rows.</td></tr>{% endfor %}</tbody></table>
+{% elif path=='/trends' %}
+<p>Oldest to newest. Bars use the largest magnitude within each series. Follow a period to the report. See <a href="/market">year-over-year changes</a> for exact comparisons.</p>
+<details id="jump"><summary>Jump to a measure ({{ charts|length }})</summary><nav aria-label="Trend series">{% for c in charts %}<a href="#series{{ loop.index }}">{{ c.title }}</a>{% endfor %}</nav></details>
+{% for c in charts %}<h2 id="series{{ loop.index }}">{{ c.title }}</h2>
+<table><thead><tr><th>Period</th><th class="plot">Magnitude</th><th>{{ c.unit }}</th></tr></thead><tbody>
+{% for p in c.points %}<tr><th scope="row">{% if p.url %}<a href="{{ p.url }}">{{ p.period }}</a>{% else %}{{ p.period }}{% endif %}</th>
+<td>{% if p.value is not none %}<div aria-hidden="true" class="track"><div class="bar" style="width:{{ p.width }}%"></div></div>{% endif %}</td>
+<td>{{ p.value if p.value is not none else ('Unavailable' if p.url else 'Missing') }}</td></tr>{% endfor %}</tbody></table><a href="#jump">Back to measures</a>
+{% else %}<p>No measurements yet. Run <code>arb sync tax</code>.</p>{% endfor %}
+{% elif path=='/matches' %}
+<p>Compare names after ignoring punctuation and common business suffixes. A decision records an organization relationship only. Sites, ownership and event counts remain independent.</p>
+{% for heading,items in [('Needs review',pending),('Decisions',resolved)] %}<h2>{{ heading }} · {{ items|length }}</h2>
+{% for p in items %}<article><h3>Shared wording · {{ p.token }}</h3><div class="grid">
+{% for r in [p.a,p.b] %}<p><a href="{{ r.url }}">{{ r.name }}</a><br>{{ r.source }} · {{ r.site }} {{ r.city or 'City unknown' }}</p>{% endfor %}</div>
+<form action="/identity" method="post" class="row"><input type="hidden" name="key" value="{{ p.key }}"><input type="hidden" name="version" value="{{ p.version }}">
+{% if p.status=='pending' %}<button class="primary" name="action" value="same">Same organization {{ loop.index }}</button><button name="action" value="different">Different {{ loop.index }}</button>
+{% else %}<strong>{{ p.status|capitalize }}</strong><button name="action" value="pending">Undo {{ loop.index }}</button>{% endif %}</form>
+{% if p.audit %}<details><summary>Review history</summary>{% for a in p.audit|reverse %}<p>{{ a.at[:10] }} · {{ a.action }} · {{ a.names|join(' / ') }}</p>{% endfor %}</details>{% endif %}</article>
+{% else %}<p>No comparisons in this group.</p>{% endfor %}{% endfor %}
+{% endif %}{% endif %}</main></body></html>
