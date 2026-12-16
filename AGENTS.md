@@ -7,7 +7,7 @@
 - `data/frontpage.json`, `data/seen.json`, `public/index.html`, `public/feed.xml` are generated. Do not hand-edit.
 - Add a feed in `config/sources.yaml` (verify it returns items first; file order is rank). Pin or suppress a story in `config/overrides.yaml`.
 - Private research lives in `data/history.sqlite3`. Use the reader lock and rollback journal. Never hand-edit, stage or send research notes to a provider. Watches, leads and private weekly exports must stay local. See `docs/history.md` and `docs/decision-desk.md`.
-- Phases 5–6 research, ABC backfill and dashboard views are explicit and separate from wire refresh. See `docs/research.md` and `docs/dashboard.md`. Keep private imports, snapshots and previews out of Git, logs and model inputs. Test offline with `uv run pytest -q tests/test_research.py tests/test_insights.py`.
+- Phases 5–6 research, ABC backfill and dashboard views are explicit and separate from wire refresh. See `docs/research.md` and `docs/dashboard.md`. Keep private imports, snapshots and previews out of Git, logs and model inputs. Public Arkansas ABC monthly brewery snapshots (`data/ar-breweries-YYYY-MM.csv`), research seeds (`data/brewery-details.csv`) and the maintained brewery directory (`data/breweries.sqlite3`) are separate from private history and never hold owner names, phone numbers or private notes. Test offline with `uv run pytest -q tests/test_research.py tests/test_insights.py tests/test_brews.py tests/test_brewdb.py`.
 - Reader files (`config/me.yaml`, `data/feedback.json`, `data/hidden.json`) are Ryan's.
 - `.env` holds the OpenRouter key. Never print or commit it.
 - Engine ported from `../thenwareport`; the local `spec.md` governs all behavior. See README for offline recovery and privacy.
