@@ -202,3 +202,17 @@ def test_idle_connection_does_not_block(app):
         assert httpx.get(f"http://{host}:{port}/settings", timeout=2).status_code == 200
     finally:
         idle.close()
+
+
+@pytest.mark.parametrize("host", ["evil.example", "evil.example:{port}", "localhost.evil.example:{port}", "127.0.0.1:1"])
+def test_foreign_host_refused(app, host):
+    headers = {"Host": host.format(port=app.srv.server_address[1])}
+    for path in ("/", "/settings", "/history", "/business", "/week.txt", "/sample"):
+        assert app.get(path, headers=headers).status_code == 403, path
+    r = app.post("/vote", data={"id": story_id(app, B[0]), "v": "more"}, headers=headers)
+    assert r.status_code == 403
+    assert not (app.root / "data" / "feedback.json").exists()
+
+
+def test_localhost_host_allowed(app):
+    assert app.get("/", headers={"Host": f"localhost:{app.srv.server_address[1]}"}).status_code == 200

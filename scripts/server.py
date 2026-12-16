@@ -201,7 +201,14 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def local_host(self) -> bool:
+        """False for a DNS-rebound page: its requests carry its own hostname."""
+        port = self.server.server_address[1]
+        return self.headers.get("Host") in (f"localhost:{port}", f"127.0.0.1:{port}")
+
     def do_GET(self):
+        if not self.local_host():
+            return self.send(403, b"Forbidden", "text/plain")
         srv, path = self.server, self.path.split("?")[0]
         if path == "/sample":
             return self.send(200, sample_page(srv.clock()).encode())
@@ -265,7 +272,7 @@ class Handler(BaseHTTPRequestHandler):
         port = srv.server_address[1]
         origin = self.headers.get("Origin") or self.headers.get("Referer") or ""
         allowed = (f"http://localhost:{port}", f"http://127.0.0.1:{port}")
-        if not any(origin == a or origin.startswith(a + "/") for a in allowed):
+        if not self.local_host() or not any(origin == a or origin.startswith(a + "/") for a in allowed):
             return self.send(403, b"Forbidden", "text/plain")
         try:
             size = int(self.headers.get("Content-Length") or 0)
