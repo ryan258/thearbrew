@@ -72,3 +72,17 @@ def test_seeds_research_once(tmp_path):
 def test_reading_without_a_database_creates_nothing(tmp_path):
     assert brewdb.active(tmp_path) == (None, [])
     assert not (tmp_path / "data").exists()
+
+
+def test_database_is_rebuilt_from_its_text_export(tmp_path):
+    import brewdb as b
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/ar-breweries-2026-10.csv").write_text(
+        "name,company,permit_types,address,city,zip,county,permit_number\n"
+        "Flyway,Flyway LLC,BREWERY,314 Maple,North Little Rock,72114,Pulaski,12345-01\n")
+    b.sync(tmp_path)
+    b.link(tmp_path, "flyway", "https://flyway.test/")
+    before = b.active(tmp_path)
+    assert "https://flyway.test/" in (tmp_path / "data/breweries.sql").read_text()
+    b.path(tmp_path).unlink()
+    assert b.active(tmp_path) == before

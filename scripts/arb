@@ -5,6 +5,14 @@ set -euo pipefail
 cd "${0:A:h}/.."  # :A follows the symlink back to the project
 server="gui/$(id -u)/com.ryanjohnson.thearbrew.server"
 
+show() {
+  if ! curl -sf -o /dev/null --max-time 3 http://localhost:8788/; then
+    print -u2 "The AR Brew server isn't answering. Start it with: arb restart"
+    exit 1
+  fi
+  open "http://localhost:8788/$1"
+}
+
 envargs=()
 if [[ -f .env ]]; then envargs=(--env-file .env); fi
 case "${1:-open}" in
@@ -13,12 +21,12 @@ case "${1:-open}" in
   brews) shift; uv run scripts/brews.py "$@" ;;
   backfill) shift; uv run scripts/backfill.py "$@" ;;
   sync) uv run scripts/research.py "$@" ;;
-  map|dashboard|coverage|matches|alerts|trends|sources|permits|breweries|market|business|desk|week|watch|rules|footprint|distribution|opportunities|history|directory|changes|saved) open "http://localhost:8788/$1" ;;
+  map|dashboard|coverage|matches|alerts|trends|sources|permits|breweries|market|business|desk|week|watch|rules|footprint|distribution|opportunities|history|directory|changes|saved) show "$1" ;;
   migrate|history-off|history-on|status|doctor|backup|restore) uv run "${envargs[@]}" scripts/ops.py "$@" ;;
-  leads) open http://localhost:8788/opportunities ;;
-  sample) open http://localhost:8788/sample ;;
+  leads) show opportunities ;;
+  sample) show sample ;;
   serve) uv run "${envargs[@]}" scripts/server.py ;;
-  open)    open http://localhost:8788/ ;;
+  open)    show "" ;;
   build)   scripts/refresh.sh ;;                                   # full build, same as the schedule
   rerate)  uv run "${envargs[@]}" scripts/ingest.py --rerate ;;    # costs a full model run
   render)  uv run scripts/ingest.py --render ;;                    # template work: no fetch, no model

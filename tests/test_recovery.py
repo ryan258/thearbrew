@@ -262,3 +262,67 @@ def test_damaged_brewery_snapshot_is_refused(site):
     with pytest.raises(Exception):
         ops.restore(site, name, now=NOW)
     assert _links(brewdb, site) == ["https://kept.test/"]
+
+
+def test_backup_and_history_only_restore_survive_an_unreadable_edition(site, monkeypatch, capsys):
+    edition(site)
+    (site / "data/frontpage.json").write_text("{ damaged")
+    monkeypatch.setattr("sys.argv", ["ops", "backup"])
+    assert ops.main(site) == 0
+    assert "edition is unreadable" in capsys.readouterr().out
+    saved = max((site / "data/backups").glob("*.json")).stem
+    ops.restore(site, saved, apply=True, now=NOW, history_only=True)
+    assert (site / "data/history.sqlite3").exists()
+    assert (site / "data/frontpage.json").read_text() == "{ damaged"
+
+
+# --- Automatic daily backups (spec.md section 8) ---------------------------
+
+
+def _autos(folder):
+    return sorted(p.name for p in folder.glob("*-auto.json"))
+
+
+def test_auto_backup_once_a_day_keeps_30_and_spares_manual(site):
+    edition(site)
+    manual = storage.backup(site)
+    for day in range(35):
+        ops.auto_backup(site, NOW - timedelta(days=40 - day))
+    ops.auto_backup(site, NOW - timedelta(days=6) + timedelta(minutes=5))  # same day again
+    folder = site / "data/backups"
+    assert len(_autos(folder)) == 30
+    assert (folder / f"{manual}.json").exists()
+
+
+def test_auto_backup_copies_off_disk_and_can_be_restored(site, tmp_path_factory):
+    edition(site)
+    away = tmp_path_factory.mktemp("away")
+    ops.auto_backup(site, NOW, str(away))
+    name, = _autos(away)
+    assert (away / name).read_bytes() == (site / "data/backups" / name).read_bytes()
+    ops.restore(site, name.removesuffix(".json"))  # preview accepts the automatic ID
+
+
+def test_missing_backup_folder_is_reported_not_created(site, tmp_path):
+    edition(site)
+    missing = tmp_path / "unplugged-drive"
+    with pytest.raises(OSError):
+        ops.auto_backup(site, NOW, str(missing))
+    assert not missing.exists()
+    assert len(_autos(site / "data/backups")) == 1  # the local copy was still taken
+
+
+def test_off_disk_copy_catches_up_when_the_drive_returns(site, tmp_path_factory):
+    edition(site)
+    ops.auto_backup(site, NOW)
+    away = tmp_path_factory.mktemp("away")
+    ops.auto_backup(site, NOW + timedelta(minutes=5), str(away))
+    assert _autos(away) == _autos(site / "data/backups")
+
+
+def test_damaged_history_takes_no_automatic_snapshot(site):
+    edition(site)
+    (site / "data/history.sqlite3").write_bytes(b"damaged")
+    with pytest.raises(Exception):
+        ops.auto_backup(site, NOW)
+    assert not _autos(site / "data/backups")

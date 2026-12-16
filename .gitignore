@@ -14,6 +14,8 @@ data/feedback.json
 data/frontpage.json
 data/seen.json
 data/health.json
+data/held.json
+data/.refresh-failed
 data/.journal.json
 data/.last-good.json
 data/backups/

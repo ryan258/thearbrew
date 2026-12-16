@@ -6,6 +6,8 @@ from contextlib import contextmanager
 from datetime import date
 from urllib.parse import urldefrag, urlsplit
 
+import storage
+
 SCHEMA = """
 create table if not exists breweries(
   permit_number text primary key, name text not null, company text not null, permit_types text not null,
@@ -26,14 +28,32 @@ def path(root):
     return root / "data" / "breweries.sqlite3"
 
 
+def export_path(root):
+    return root / "data" / "breweries.sql"
+
+
+def rebuild(root):
+    """A missing database comes back from its text export (spec.md section 16)."""
+    if path(root).exists() or not export_path(root).exists():
+        return
+    db = sqlite3.connect(":memory:")
+    try:
+        db.executescript(export_path(root).read_text())
+        storage.atomic(path(root), db.serialize())
+    finally:
+        db.close()
+
+
 @contextmanager
 def connect(root):
+    rebuild(root)
     db = sqlite3.connect(path(root))
     db.row_factory = sqlite3.Row
     try:
         with db:  # commit on success, roll back on error
             db.executescript(SCHEMA)
             yield db
+        storage.atomic(export_path(root), ("\n".join(db.iterdump()) + "\n").encode())
     finally:
         db.close()
 
@@ -112,6 +132,7 @@ def sync(root):
 
 def active(root):
     """(snapshot month, active breweries with links), read-only."""
+    rebuild(root)
     if not path(root).exists():
         return None, []
     db = sqlite3.connect(f"{path(root).resolve().as_uri()}?mode=ro", uri=True)

@@ -44,12 +44,46 @@ def validate(files):
     return page
 
 
+KEEP_AUTO = 30
+
+
+def auto_backup(root, now=None, dest=None):
+    """One snapshot per local day, plus a copy in dest when given (spec.md section 8)."""
+    now = now or datetime.now(UTC)
+    folder = root / "data/backups"
+
+    def autos(where):
+        return sorted(where.glob("*-auto.json"))
+
+    def day(path):
+        taken = datetime.strptime(path.name, "%Y%m%dT%H%M%S%fZ-auto.json").replace(tzinfo=UTC)
+        return taken.astimezone().date()
+
+    with reader.locked(root, readonly=True):
+        if not any(day(p) == now.astimezone().date() for p in autos(folder)):
+            with history.database(root):  # a damaged archive must not rotate out good snapshots
+                pass
+            storage.backup(root, "-auto", now)
+    places = [folder]
+    if dest:
+        away = Path(dest).expanduser()
+        if not away.is_dir():
+            raise FileNotFoundError(f"Backup folder {away} is not there. Is the drive connected?")
+        newest = autos(folder)[-1]
+        if not (away / newest.name).exists():
+            storage.atomic(away / newest.name, newest.read_bytes())
+        places.append(away)
+    for where in places:
+        for old in autos(where)[:-KEEP_AUTO]:
+            old.unlink()
+
+
 def restore(root, name, apply=False, now=None, *, history_only=False):
     now = now or datetime.now(UTC)
     with reader.locked(root, ".build.lock"), reader.locked(root, readonly=not apply):
         if name == "good":
             path = root / storage.GOOD
-        elif re.fullmatch(r"[0-9]{8}T[0-9]{12}Z", name):
+        elif re.fullmatch(r"[0-9]{8}T[0-9]{12}Z(-auto)?", name):
             path = root / "data/backups" / (name + ".json")
         else:
             raise ValueError("Invalid backup ID")
@@ -77,7 +111,7 @@ def restore(root, name, apply=False, now=None, *, history_only=False):
                 return
             print("Safety copy", storage.backup(root))
             storage.atomic(root / history.DB, files[history.DB])
-            if (root / "data/frontpage.json").exists():
+            if ingest.load_state(root / "data/frontpage.json"):
                 ingest.render_saved(root, archived=True)
             return
         if name == "good":
@@ -175,7 +209,7 @@ def migrate(root, apply=False, now=None):
 
 def main(root=ingest.ROOT):
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("status", "doctor", "backup", "restore", "migrate", "history-off", "history-on"))
+    parser.add_argument("command", choices=("status", "doctor", "backup", "auto-backup", "restore", "migrate", "history-off", "history-on"))
     parser.add_argument("name", nargs="?")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--history-only", action="store_true")
@@ -193,10 +227,16 @@ def main(root=ingest.ROOT):
                 print("History paused · arb history-on to resume")
         elif args.command == "backup":
             with reader.locked(root, readonly=True):
-                validate(storage.capture(root))
+                try:
+                    validate(storage.capture(root))
+                except (ValueError, TypeError, KeyError, yaml.YAMLError):
+                    print("Warning · the edition is unreadable or missing. Saving everything as is;",
+                          "restore research from this snapshot with --history-only")
                 with history.database(root):
                     pass
                 print("Backup", storage.backup(root))
+        elif args.command == "auto-backup":
+            auto_backup(root, dest=os.getenv("ARB_BACKUP_DIR"))
         elif args.command == "restore":
             if not args.name:
                 print("Preview with arb restore good or arb restore ID")

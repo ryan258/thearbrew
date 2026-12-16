@@ -89,10 +89,10 @@ def transaction(root):
         raise
 
 
-def backup(root):
+def backup(root, suffix="", now=None):
     folder = root / "data/backups"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    name = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    name = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%S%fZ") + suffix
     files = capture(root, (*STATE, HISTORY) if (root / HISTORY).exists() else STATE)
     if (root / BREWERIES).exists():
         db = sqlite3.connect(f"{(root / BREWERIES).resolve().as_uri()}?mode=ro", uri=True)
