@@ -1,0 +1,65 @@
+# Feeds in rank order: when two sources cover one story in the same run,
+# the one listed higher becomes the parent. Local direct feeds precede searches, followed by trade feeds.
+
+# --- Arkansas outlets (general feeds; the model keeps the beer items) ---
+
+- name: Arkansas Times
+  url: https://arktimes.com/feed
+  tier: 1
+  enabled: true
+
+- name: AY Magazine
+  url: https://www.aymag.com/feed/
+  tier: 1
+  enabled: true
+
+- name: Talk Business & Politics
+  url: https://talkbusiness.net/feed/
+  tier: 1
+  enabled: true
+
+- name: Fayetteville Flyer
+  url: https://fayettevilleflyer.com/feed/
+  tier: 1
+  enabled: true
+  skip_titles:
+    - "^Sponsored\\b"
+
+# --- Google News searches (each item shows its own publisher) ---
+
+- name: "Google News: breweries"
+  url: "https://news.google.com/rss/search?q=arkansas+(brewery+OR+brewing+OR+taproom+OR+brewpub)+when:14d&hl=en-US&gl=US&ceid=US:en"
+  tier: 1
+  enabled: true
+
+- name: "Google News: openings and closings"
+  url: "https://news.google.com/rss/search?q=(%22little+rock%22+OR+fayetteville+OR+bentonville+OR+rogers+OR+%22fort+smith%22+OR+%22hot+springs%22+OR+conway+OR+jonesboro)+arkansas+brewery+(opens+OR+closing+OR+closes+OR+sold+OR+expands)+when:14d&hl=en-US&gl=US&ceid=US:en"
+  tier: 1
+  enabled: true
+
+- name: "Google News: beer rules"
+  url: "https://news.google.com/rss/search?q=arkansas+(%22alcoholic+beverage+control%22+OR+%22wet+dry%22+OR+%22alcohol+sales%22+OR+%22beer+sales%22+OR+%22beer+permit%22+OR+%22THC+drinks%22)+when:14d&hl=en-US&gl=US&ceid=US:en"
+  tier: 1
+  enabled: true
+
+- name: "Google News: distribution"
+  url: "https://news.google.com/rss/search?q=arkansas+beer+(distributor+OR+distribution+OR+wholesaler)+when:14d&hl=en-US&gl=US&ceid=US:en"
+  tier: 1
+  enabled: true
+
+- name: "Google News: festivals and medals"
+  url: "https://news.google.com/rss/search?q=arkansas+(%22beer+festival%22+OR+%22craft+beer%22+OR+%22beer+release%22)+when:14d&hl=en-US&gl=US&ceid=US:en"
+  tier: 1
+  enabled: true
+
+# --- National trade press (in only when it moves Arkansas) ---
+
+- name: Brewbound
+  url: https://www.brewbound.com/feed/
+  tier: 1
+  enabled: true
+
+- name: Brewers Association
+  url: https://www.brewersassociation.org/feed/
+  tier: 2
+  enabled: true

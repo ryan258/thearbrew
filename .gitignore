@@ -1,0 +1,26 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+data/.lock
+data/.build.lock
+.DS_Store
+*.broken
+*.tmp
+# Private reader and generated state (14-day edition)
+data/hidden.json
+config/me.yaml
+data/feedback.json
+data/frontpage.json
+data/seen.json
+data/health.json
+data/.journal.json
+data/.last-good.json
+data/backups/
+public/index.html
+public/feed.xml
+.gitnexus/
+
+# Local industry history and migration controls
+data/history.sqlite3*
+data/.history-paused
