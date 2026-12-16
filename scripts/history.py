@@ -248,11 +248,15 @@ def review(db, old, form, now):
         raise ValueError("This event changed. Reload before editing.")
     key = old["id"]
     if form["action"] == "undo":
-        row = db.execute("SELECT prior FROM changes WHERE event=? AND prior IS NOT NULL ORDER BY seq DESC LIMIT 1",
-                         (key,)).fetchone()
-        if not row:
+        stack = []  # each review pushes what it replaced; each undo pops one
+        for row in db.execute("SELECT action,prior FROM changes WHERE event=? AND prior IS NOT NULL ORDER BY seq", (key,)):
+            if row["action"] != "Undo":
+                stack.append(row["prior"])
+            elif stack:
+                stack.pop()
+        if not stack:
             raise ValueError("No review to undo.")
-        fields, reason = json.loads(row[0]), "Undo last review"
+        fields, reason = json.loads(stack[-1]), "Undo last review"
     else:
         fields = {k: form.get(k, "").strip() for k in FIELDS}
         fields.update({k: form.get(k, old.get(k, "")).strip() for k in DETAILS})

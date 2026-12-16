@@ -190,3 +190,18 @@ def test_history_only_restore_after_expiration(site):
     assert detail(site)["event"]["saved"]
     assert storage.capture(site) == before
     assert history.view(site, "/event", {"id":page.top_lead.id})["event"]
+
+
+def test_undo_steps_back_one_review_per_use(site):
+    setup_edition(site)
+    def undo():
+        action(site, "undo", version=str(detail(site)["event"]["updated"]))
+        return detail(site)["event"]["stage"]
+    review(site, stage="Announced")
+    review(site, stage="Pending")
+    assert undo() == "Announced"
+    assert undo() == "Unreviewed"
+    with pytest.raises(ValueError, match="No review to undo"):
+        undo()
+    review(site, stage="Withdrawn")  # a review after undoing is itself undoable
+    assert undo() == "Unreviewed"

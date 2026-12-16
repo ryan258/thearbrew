@@ -61,6 +61,11 @@ def active(root):
         raise ValueError("History paused. Run arb history-on to resume.")
 
 
+def substance(row):
+    """What makes a record a revision. A new report link or week does not."""
+    return {k: v for k, v in row.items() if k not in ("url", "period", "observed", "digest")}
+
+
 def stage(batch, source, rows, stamp):
     records = batch.setdefault("records", {})
     seen = set()
@@ -72,7 +77,7 @@ def stage(batch, source, rows, stamp):
         item = records.setdefault(key, {"versions": []})
         versions = item["versions"]
         digest = hash_id(row)
-        if not versions or versions[-1]["digest"] != digest:
+        if not versions or substance(versions[-1]) != substance(row):
             versions.append(dict(row, observed=stamp, digest=digest))
             item["status"] = "pending"
         item["last"] = stamp

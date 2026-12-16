@@ -98,11 +98,11 @@ def reason(watch, item):
     fields = {"organization": ("organization", "aliases", "owner"),
               "place": ("city", "county", "jurisdiction", "territory"),
               "distributor": ("distributor",), "term": SEARCH}[mode]
-    needle = history.normalize(value)
+    words = re.compile(rf"(?<!\w){re.escape(history.normalize(value))}(?!\w)")
     for field in fields:
-        if needle in history.normalize(item.get(field, "")):
+        if words.search(history.normalize(item.get(field, ""))):
             return f"{value} · {field}"
-    if needle in item["source_text"]:
+    if words.search(item["source_text"]):
         return f"{value} · source text"
     return ""
 

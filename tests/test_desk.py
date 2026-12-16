@@ -182,3 +182,16 @@ def test_quick_check_and_expired_snooze(site):
     assert "Verify the development" in server.ENV.get_template("desk.html.j2").render(**future)
     with pytest.raises(ValueError):
         post(site, "quick", id=ID)
+
+
+@pytest.mark.parametrize("term,text,hit", [
+    ("IPA", "municipal election set for march", False),
+    ("ale", "wholesale beer tax bill", False),
+    ("IPA", "brewery releases a winter ipa.", True),
+    ("hot springs", "taproom opens in hot springs, officials say", True),
+    ("Stone's Throw", "stone's throw adds a patio", True),
+])
+def test_watch_matches_whole_words(term, text, hit):
+    item = dict(source_text=text, family=[])
+    assert bool(desk.reason(dict(mode="term", value=term), item)) is hit
+    assert bool(desk.reason(dict(mode="term", value=term), dict(source_text="", family=[], organization=text))) is hit

@@ -229,3 +229,16 @@ December                                              $ -"""
     assert cards["Arkansas Inventory Cover"]["value"] == "0.50"
     assert cards["US Inventory Cover"]["value"] == "0.50"
     assert cards["US CPI: Beer at Home"]["pct"] == "+3.8%"
+
+
+@pytest.mark.parametrize("status", ["dismissed", "accepted"])
+def test_republished_record_keeps_its_review(status):
+    batch = {}
+    row = dict(key="123", title="X Brewing · application 123", detail="Pulaski County", url=URL + "#page=1", period="2026-12-04")
+    r.stage(batch, "applications", [row], "s1")
+    item, = batch["records"].values()
+    item["status"] = status
+    r.stage(batch, "applications", [dict(row, url=URL + "?week=2#page=3", period="2026-12-11")], "s2")
+    assert item["status"] == status and len(item["versions"]) == 1 and item["last"] == "s2"
+    r.stage(batch, "applications", [dict(row, detail="Saline County")], "s3")
+    assert item["status"] == "pending" and len(item["versions"]) == 2
