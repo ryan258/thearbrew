@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+{% set title={'/market':'Market measures','/business':'Private operations','/permits':'Permit research','/breweries':'Brewery research'}.get(path,'Source inbox') %}
+<title>{{ title }} · The AR Brew</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:64rem;padding:1rem 1rem 5rem;background:#fafaf7;color:#162e27;font:18px/1.5 system-ui;overflow-wrap:anywhere}
+nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem}nav{border-bottom:3px double #45675a}
+a{color:#145640;text-underline-offset:4px}nav a,summary{padding:.7rem 0}button,input,select,textarea{font:inherit;padding:.6rem;border:1px solid #51675e;border-radius:.35rem;max-width:100%;background:white;color:inherit}label{display:block;margin:.6rem 0}label>*{display:block;width:100%}
+button,summary{cursor:pointer;font-weight:650}button.primary{background:#164f3b;color:white}:focus-visible{outline:3px solid #ac470c;outline-offset:3px}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.2}p,h3{margin:.5rem 0}article,details{padding:.7rem 0;border-bottom:1px solid #b8c9c1}
+small{color:#41584f;font-size:1rem}.alert{color:#8b3416}.notice{background:#e5efe7;padding:.9rem;border-left:4px solid #24543e}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 1rem}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:.8rem;margin:1rem 0}.kpi{background:white;border:1px solid #b8c9c1;border-top:3px solid #24543e;border-radius:.35rem;padding:.75rem}.kpi .val{font:700 1.45rem/1.2 Georgia,serif;margin:.2rem 0}
+@media print{nav,button,form,summary{display:none}article{break-inside:avoid}}
+</style></head><body>
+<nav><a href="/">The AR Brew</a><a href="/desk">Desk</a><a href="/dashboard">Dashboard</a><a href="/sources">Inbox</a><a href="/permits">Applications</a><a href="/sources?source=changes">Permit changes</a><a href="/breweries">Breweries</a><a href="/market">Market</a><a href="/business">Private operations</a></nav>
+{% macro versions(r) %}
+{% if r.earlier %}<details><summary>{{ r.earlier|length }} earlier versions</summary>
+{% for v in r.earlier|reverse %}<p><a href="{{ v.url }}">{{ v.observed[:10] }}</a> · {{ v.title }} · {{ v.detail if v.detail is defined else (v.value if v.value is not none else 'Unavailable') }}</p>{% endfor %}
+</details>{% endif %}
+{% endmacro %}
+<main><h1>{{ title }}</h1>
+{% if error %}<p role="alert">{{ error }}</p>
+{% elif path=='/business' %}
+<p class="notice">Only your own aggregates. Local backups include these figures unencrypted. Keep CSV files outside the project.</p>
+<details{% if not business %} open{% endif %}><summary>Import and calculations</summary>
+<p>Use a UTF-8 CSV with this header</p><code>{{ columns }}</code>
+<p>Use YYYY-MM-DD dates, cases, cans, kegs or bbl. The final three columns can be blank. Preview with <code>arb import file.csv</code>, repeat with <code>--apply</code> to replace, or use <code>arb import undo</code>.</p>
+<p>Supply uses closing stock divided by average daily sales over inclusive dates. Sell-through uses sold divided by sold plus closing stock. Packaging USD per unit uses cost divided by packaged units. Dashes mean unknown or undefined.</p></details>
+{% for r in business %}<article><h2>{{ r.sku }} · {{ r.unit }}</h2><p>{{ r.start }} through {{ r.end }} · {{ r.sold }} sold · {{ r.on_hand }} left</p>
+<p>{{ r.supply }} days of supply · Sell-through (%) {{ r.sell }} · Packaging USD/unit {{ r.cost }}</p>
+<p>Packaged {{ r.packaged or '—' }} · Packaging USD {{ r.packaging_usd or '—' }} · Lead days {{ r.lead_days or '—' }}</p>
+{% if r.short %}<strong class="alert">Supply below lead time at period end</strong>{% endif %}</article>
+{% else %}<p>No private measurements imported.</p>{% endfor %}
+{% else %}
+<p class="notice">Saved locally. Run <code>arb sync</code> for public updates. <a href="#health">Check source dates and failures</a>. Coverage is incomplete.</p>
+{% for name,s in sources.items() if s.error %}<p class="alert">{{ name }} · {{ s.error }}. Showing retained records where available.</p>{% endfor %}
+{% if path=='/market' %}
+<p>Compare each period with the same period a year earlier. Collections, industry totals, price indices and employment cannot establish retail demand or individual performance.</p>
+{% if kpis %}<h2>Key performance indicators</h2>
+<div class="kpis">{% for k in kpis %}<section class="kpi">
+<small><a href="{{ k.url }}">{{ k.title }}</a> · {{ k.period }}</small>
+<div class="val">{{ k.value }}{% if k.unit not in ('USD','share') %} <small>{{ k.unit }}</small>{% endif %}</div>
+<p>{% if k.pct %}YoY {{ k.pct }}{% else %}YoY —{% endif %}{% if k.ttm %} · {{ k.ttm }}{% endif %}</p>
+<small>{% if k.formula %}{{ k.formula }} · {% endif %}{{ k.lag }}d lag</small>
+</section>{% endfor %}</div>{% endif %}
+<h2>Full release history</h2>
+{% for group in metrics|groupby('title') %}
+<details><summary>{{ group.grouper }} · {{ group.list[0].unit }} ({{ group.list|length }} periods · latest {{ group.list[0].period }})</summary>
+{% for r in group.list %}<article>
+<h3><a href="{{ r.url }}">{{ r.period }}</a> · {{ r.value if r.value is not none else 'Unavailable' }} {{ r.unit }}</h3>
+<p>Prior year {{ r.prior if r.prior is not none else '—' }} · Change {{ r.delta if r.delta is not none else '—' }}{% if r.pct %} ({{ r.pct }}){% endif %}</p>
+<small>Period ended {{ r.end }} · {{ r.lag }} days ago · {{ r.vintage }} · Checked {{ r.last[:10] }}</small>{{ versions(r) }}</article>{% endfor %}</details>
+{% else %}<p>No measures yet. Try <code>arb sync tax</code>.</p>{% endfor %}
+{% else %}
+<p>Check the original before acting. An application, a permit action and an operating business are separate findings. Archived leads may be outdated.</p>
+<details id="capture"><summary>Add a public record or company statement</summary>
+<p>{% for name,url in manual.items() if url %}<a href="{{ url }}">{{ name }}</a> · {% endfor %}Check the original record and copy its public link.</p>
+<form action="/intake" method="post">
+<div class="grid"><label>Source type<select name="category">{% for name in manual %}<option>{{ name }}</option>{% endfor %}</select></label>
+<label>Record or lookup date<input type="date" name="day" value="{{ today }}" required></label>
+<label>Jurisdiction<input name="jurisdiction" maxlength="160"></label><label>Session and bill, permit or agenda item<input name="document" maxlength="160"></label></div>
+<p>Jurisdiction and reference are required for government records. Save each step separately.</p>
+<label>Public URL<input type="url" name="url" required></label><label>Title<input name="title" maxlength="160" required></label>
+<label>Status or observation<textarea name="detail" maxlength="600" required></textarea></label>
+<button class="primary" name="action" value="capture">Save to inbox</button></form></details>
+<form action="/sources"><div class="grid">
+<label>Source<select name="source"><option value="">All leads</option>{% for name in sources if name not in series %}<option value="{{ name }}"{% if name==selected %} selected{% endif %}>{{ catalog[name][0] if name in catalog else 'My captures' }}</option>{% endfor %}</select></label>
+<label>Show<select name="status">{% for name in ('pending','accepted','dismissed','all') %}<option{% if name==status %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+<label>Search records<input name="q" value="{{ q }}" type="search"></label></div><button>Filter</button> <a href="/sources">Reset</a></form>
+<h2>{{ total }} matching records</h2>
+{% macro pager() %}{% if pages>1 %}<nav aria-label="Inbox pages">
+{% if page>1 %}<a href="/sources?{{ filters }}&amp;page={{ page-1 }}">Previous</a>{% endif %}
+Page {{ page }} of {{ pages }}
+{% if page<pages %}<a href="/sources?{{ filters }}&amp;page={{ page+1 }}">Next 30</a>{% endif %}</nav>{% endif %}{% endmacro %}
+{{ pager() }}
+{% for r in leads %}<article>
+<small>{{ r.category or catalog[r.source][0] }} · {{ r.period or 'Undated snapshot' }} · Last seen {{ r.last[:10] }} · {{ r.status }}</small>
+<h3><a href="{{ r.url }}">{{ r.title }}</a></h3><p>{{ r.jurisdiction }} {{ r.document }} {{ r.city }} {{ r.detail }}</p>{{ versions(r) }}
+{% if r.status=='accepted' %}<a href="/event?id={{ r.key }}">Open research</a>
+{% else %}<form class="row" action="/intake" method="post">
+<input type="hidden" name="source" value="{{ r.source }}"><input type="hidden" name="filter" value="{{ selected }}"><input type="hidden" name="status" value="{{ status }}"><input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="expected" value="{{ r.status }}">
+<input type="hidden" name="key" value="{{ r.key }}"><input type="hidden" name="digest" value="{{ r.digest }}">
+{% if r.status=='dismissed' %}<button name="action" value="restore">Restore {{ loop.index }}</button>
+{% else %}<button class="primary" name="action" value="promote">Review in history {{ loop.index }}</button><button name="action" value="dismiss">Dismiss {{ loop.index }}</button>{% endif %}</form>{% endif %}</article>
+{% else %}<p>No matching leads. Check the filters and last successful imports.</p>{% endfor %}{{ pager() }}
+{% endif %}
+<h2 id="health">Source health</h2>
+{% for name,meta in catalog.items() %}{% set s=sources[name] %}<article>
+<h3><a href="{{ meta[1] }}">{{ meta[0] }}</a>{% if s.paused %} · Paused{% endif %}</h3>
+<p>{{ meta[2] }} <code>arb sync {{ name }}</code></p>
+<p>Attempt {{ s.attempt or 'never' }} · Success {{ s.success or 'never' }} · Last matches {{ s.count|default('—') }} · Archived {{ s.total }}</p>
+<form action="/intake" method="post"><input type="hidden" name="source" value="{{ name }}"><button name="action" value="{{ 'resume' if s.paused else 'pause' }}">{{ 'Resume' if s.paused else 'Pause' }} {{ name }}</button></form></article>{% endfor %}
+{% endif %}</main></body></html>
