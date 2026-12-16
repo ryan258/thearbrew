@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+{% set tabs={'/desk':'Decision desk','/footprint':'Footprint','/rules':'Rules','/distribution':'Distribution','/opportunities':'Follow-ups','/watch':'Watchlist','/week':'Weekly brief'} %}
+<title>{{ tabs.get(path,'Decision desk') }} · The AR Brew</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1060px;padding:1rem 1.2rem 5rem;background:#fafaf7;color:#162e27;font:18px/1.5 system-ui;overflow-wrap:anywhere}
+nav,.row{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1rem}nav{border-bottom:3px double #45675a;padding:.5rem 0}nav a,.row a,summary,button{display:inline-flex;align-items:center;min-height:46px}
+a{color:#145640;text-underline-offset:4px}nav a[aria-current]{font-weight:750;color:#893711;text-decoration-thickness:3px}h1,h2,h3{font-family:Georgia,serif;line-height:1.18}h1{font-size:clamp(2rem,5vw,2.8rem);margin:1rem 0 .3rem}h2{font-size:1.6rem;margin:1.7rem 0 .5rem}p,h3{margin:.4rem 0}h3{font-size:1.25rem}
+article{padding:1rem 0;border-bottom:1px solid #b8c9c1}small,.muted{color:#41584f;font-size:1rem}.notice{padding:.85rem;background:#e5efe7;border-left:4px solid #24543e}.urgent{color:#8b3416;font-weight:700}
+button,input,select{font:inherit;border:1px solid #51675e;color:inherit;padding:.55rem;border-radius:.35rem;background:white;max-width:100%}input,select{width:100%}button,summary{cursor:pointer;font-weight:650}button.primary{background:#164f3b;color:white}label{display:block;font-weight:600;margin:.5rem 0}summary{display:list-item;padding:.65rem 0}details{border-top:1px solid #c5d1c8}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 1rem}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:1rem;margin:1.25rem 0}.stats a{padding:.75rem;background:#e4eee6;border-radius:.5rem}.stats b{display:block;font:700 2rem Georgia} :focus-visible{outline:3px solid #a13b09;outline-offset:3px}
+@media print{nav,form,button,summary,.row,.stats,.controls{display:none}body{font-size:11pt;background:white;padding:0}article{break-inside:avoid}a{color:black}.source:after{content:" (" attr(href) ")";font-size:9pt}}
+</style></head><body>
+<nav><a href="/">The AR Brew</a><a href="/dashboard">Dashboard</a><a href="/sources">Sources</a><a href="/market">Market</a><a href="/history">History</a><a href="/saved">Saved</a><a href="/changes">Changes</a></nav>
+<nav aria-label="Decision tools">{% for href,label in tabs.items() %}<a href="{{ href }}"{% if path==href %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+{% macro link(e) %}<a href="/event?id={{ e.id }}">{{ e.label }}</a>{% endmacro %}
+{% macro sources(e) %}<p class="muted">{% if e.evidence %}<a class="source" href="{{ e.evidence }}" rel="noreferrer">Review citation</a> · {% endif %}{% for name,url in e.links %}<a class="source" rel="noreferrer" href="{{ url }}">{{ name }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>{% endmacro %}
+{% macro follow(e) %}
+<form method="post" action="/decision"><input type="hidden" name="mode" value="event"><input type="hidden" name="id" value="{{ e.id }}"><button name="action" value="watch" aria-label="Follow {{ e.label }}">Follow event</button></form>
+{% endmacro %}
+{% macro plan(e,t) %}
+<details class="controls"{% if target and target.id==e.id %} open{% endif %}><summary>{{ 'Edit follow-up' if t else 'Add follow-up' }}</summary>
+<form method="post" action="/decision"><input type="hidden" name="id" value="{{ e.id }}"><input type="hidden" name="version" value="{{ t.version or 0 }}">
+<div class="grid"><label>Category<select name="category">{% for cat in categories %}<option{% if cat==(t.category or ('Regulatory check' if e.rule else 'Distribution' if e.distribution else 'Research')) %} selected{% endif %}>{{ cat }}</option>{% endfor %}</select></label>
+<label>Account or partner<input maxlength="120" name="account" value="{{ t.account if t else e.organization }}"></label>
+<label>Due<input type="date" name="due" required value="{{ t.due or e.deadline or tomorrow }}"></label></div>
+<label>Why this matters<input name="reason" required maxlength="300" value="{{ (t.reason or e.uncertainty or e.label)[:300] }}"></label>
+<label>Next check<input name="step" required maxlength="300" value="{{ t.step or e.next_check or ('Check the official document and effective date' if e.rule else 'Verify the development with the source') }}"></label>
+<label>Outcome so far<input name="outcome" maxlength="300" value="{{ t.outcome }}"></label>
+<button class="primary" name="action" value="plan">{{ 'Save and reopen' if t.status=='Done' else 'Save follow-up' }}</button></form></details>
+{% endmacro %}
+{% macro card(e,mode='') %}
+<article id="event-{{ e.id }}">
+{% if mode=='week' %}<small>{{ e.changed }} · {{ e.week_actions|join(' · ') }}</small>{% endif %}
+<h3>{{ link(e) }}</h3>
+<p>{{ e.stage }}{% if e.organization %} · {{ e.organization }}{% endif %}{% if e.location %} · {{ e.location }}{% endif %}{% if e.occurred %} · Event {{ e.occurred }}{% endif %}{% if e.published %} · Report {{ e.published }}{% endif %}</p>
+{% if e.matches %}<p class="notice">Watching · {{ e.matches|join(' · ') }}</p>{% endif %}
+{% if e.rule %}
+<p><b>{{ e.document or 'Document unknown' }}</b> · {{ e.procedure or 'Procedure unverified' }} · {{ e.activity or 'Activity unknown' }}</p>
+<p>Effective {{ e.effective or 'date unconfirmed' }} · Exceptions {{ e.exceptions or 'unknown' }}
+{% if e.official %} · <a class="source" href="{{ e.official }}" rel="noreferrer">Official record</a>{% endif %}</p>
+{% if e.deadline %}<p class="urgent">Deadline {{ e.deadline }}</p>{% endif %}
+{% endif %}
+{% if e.distribution %}<p><b>{{ e.territory_state }}</b> · {{ e.brands or 'Brand unknown' }} · {{ e.distributor or 'Distributor unknown' }}</p>
+<p>{{ e.territory or 'Territory unknown' }} · {{ e.channel or 'Channel unknown' }} · Exclusivity {{ e.exclusive or 'unknown' }}</p>
+<p>From {{ e.starts or 'unknown' }} through {{ e.ends or 'no recorded end' }}</p>{% endif %}
+{% if e.question %}<p>Open question · {{ e.question }}</p>{% endif %}
+{% if e.next_check %}<p>Next check · {{ e.next_check }}</p>{% endif %}
+{{ sources(e) }}
+<div class="row"><a href="/event?id={{ e.id }}">Review evidence</a>
+{% if e.following %}<a href="/watch">Following event</a>{% else %}{{ follow(e) }}{% endif %}
+{% if e.id not in tasks %}<form method="post" action="/decision"><input type="hidden" name="id" value="{{ e.id }}"><button aria-label="Check tomorrow · {{ e.label }}" name="action" value="quick">Check tomorrow</button></form>{% endif %}
+{% if e.id in tasks %}<a href="/opportunities#task-{{ e.id }}">View follow-up</a>{% endif %}</div>
+{% if e.id not in tasks %}{{ plan(e,{}) }}{% endif %}
+</article>
+{% endmacro %}
+{% macro task(t) %}
+<article id="task-{{ t.id }}"><p class="{{ 'urgent' if t.due<=today and t.status!='Done' else 'muted' }}">{{ t.status }} · {{ t.due }}{% if t.status!='Done' %} · {{ 'Overdue' if t.due<today else 'Due today' if t.due==today else 'Upcoming' }}{% endif %} · {{ t.category }}</p>
+<h3>{{ t.account or t.event.organization or t.category }} · {{ t.step }}</h3>
+<p>{{ t.reason }}</p><p>{{ link(t.event) }} · {{ t.event.stage }}</p>{{ sources(t.event) }}
+{% if t.outcome %}<p>Outcome · {{ t.outcome }}</p>{% endif %}
+<form class="row" action="/decision" method="post"><input type="hidden" name="id" value="{{ t.id }}"><input type="hidden" name="version" value="{{ t.version }}">
+{% if t.status=='Done' %}<button name="action" value="reopen">Reopen</button>{% else %}<button name="action" value="done" class="primary">Done</button><button name="action" value="snooze">Snooze 7 days</button>{% endif %}</form>
+{{ plan(index[t.id],t) }}</article>
+{% endmacro %}
+<main>
+{% if error %}<h1>Check your entry</h1><p>{{ error }}</p><p>Go back to edit it or return to the <a href="/desk">desk</a>.</p>
+{% elif paused %}<h1>History paused</h1><p>Run <code>arb history-on</code> to resume.</p>
+{% else %}
+<h1>{{ tabs[path] }}</h1>
+<p class="muted">{{ summary }} · {{ editions }} archived edition days. Coverage is incomplete.</p>
+{% if path=='/desk' %}
+<div class="stats">{% for url,n,name in [('/opportunities',due|length,'Due now'),('/rules',deadlines|length,'Rule deadlines'),('/watch',watched|length,'Watch matches'),('/week',week|length,'Changed in 7 days')] %}<a href="{{ url }}"><b>{{ n }}</b>{{ name }}</a>{% endfor %}</div>
+{% if resume %}<p class="notice">Resume · {{ link(resume) }}</p>{% endif %}
+<h2>Needs attention</h2>
+{% for t in due %}{{ task(t) }}{% endfor %}
+{% for e in deadlines if e.deadline<=today %}<p class="urgent">{{ e.deadline }} · {{ link(e) }} · {{ e.next_check or 'Verify deadline' }}</p>{% endfor %}
+{% if not due and not deadlines|selectattr('deadline','le',today)|list %}<p>No recorded checks due today or overdue.</p>{% endif %}
+<h2>Coming up</h2>{% for t in pending if t.due>today %}<p>{{ t.due }} · <a href="/opportunities#task-{{ t.id }}">{{ t.step }}</a></p>{% endfor %}
+{% for e in deadlines if e.deadline>today %}<p>{{ e.deadline }} · {{ link(e) }}</p>{% endfor %}
+{% if not deadlines and not pending %}<p>Open a report below to schedule your first check.</p>{% endif %}
+<h2>On your watchlist</h2>{% for e in watched[:4] %}{{ card(e) }}{% else %}<p><a href="/watch">Follow a business, place or subject</a> to see matches here.</p>{% endfor %}
+<h2>Needs verification</h2>{% for e in events if e.question and not e.matches %}{{ card(e) }}{% else %}<p>No other unresolved records.</p>{% endfor %}
+{% else %}
+{% if path in ('/footprint','/rules','/distribution','/opportunities','/watch') %}
+<details{% if filters.values()|select|list or path=='/footprint' %} open{% endif %}><summary>Filter records</summary>
+<form method="get"><div class="grid">
+{% if path=='/footprint' %}<label>From<input name="start" type="date" value="{{ start }}" max="{{ today }}"></label><label>Through<input name="end" type="date" value="{{ end }}" max="{{ today }}"></label>{% endif %}
+{% for key,label in [('q','Search reports or businesses'),('place','City, county or territory'),('organization','Organization'),('channel','Channel')] %}
+<label>{{ label }}<input name="{{ key }}" maxlength="120" value="{{ filters[key] }}"></label>{% endfor %}
+<label>Stage<select name="stage"><option value="">All stages</option>{% for stage in stages %}<option{% if stage==filters.stage %} selected{% endif %}>{{ stage }}</option>{% endfor %}</select></label>
+<label>Review evidence<select name="proof"><option value="">Any</option><option value="cited"{% if filters.proof=='cited' %} selected{% endif %}>Citation recorded</option><option value="missing"{% if filters.proof=='missing' %} selected{% endif %}>Citation missing</option></select></label></div>
+<div class="row"><button class="primary">Apply filters</button><a href="{{ path }}">Reset</a></div></form></details>
+{% endif %}
+{% if path=='/footprint' %}
+{% set prior,groups,leads=movement %}
+<p>Archived edition days · {{ covered[1] }} selected · {{ covered[0] }} previous</p><p>Compare {{ start }} – {{ end }} with {{ prior }} – {{ previous_end }} by event date. Counts use reviewed, cited sites or ownership events. Missing coverage can look like zero activity.</p>
+{% for name,buckets in groups.items() %}
+<details><summary>{{ name }} · {{ buckets[1]|length }} selected · {{ buckets[0]|length }} previous</summary>
+{% for bucket in buckets|reverse %}<h3>{{ 'Selected' if loop.first else 'Previous' }}</h3>
+{% for rows in bucket.values() %}{% for e in rows %}{{ card(e) }}{% endfor %}{% else %}<p>No qualifying records.</p>{% endfor %}{% endfor %}</details>{% endfor %}
+<h2>Plans and unresolved reports</h2><p>All dates · excluded from the counts above.</p>
+{% for e in leads %}{{ card(e) }}{% else %}<p>No unmatched leads.</p>{% endfor %}
+{% elif path=='/rules' %}
+<p class="notice">An application, resolution or vote alone does not establish permission to sell. Check the governing text and affected sellers.</p>
+{% for e in deadlines %}<p>{{ e.deadline }} · <a href="#event-{{ e.id }}">{{ e.label }}</a></p>{% endfor %}
+{% for e in rules %}{{ card(e) }}{% else %}<p>No matching regulatory records.</p>{% endfor %}
+{% elif path=='/distribution' %}
+<p>Only confirmed, cited relationships with brand, distributor, territory, channel and start date can appear as current. A store sighting alone is insufficient.</p>
+{% for e in distribution %}{{ card(e) }}{% else %}<p>No matching relationships. Choose Distribution in an <a href="/history">event review</a> and record the documented terms.</p>{% endfor %}
+{% elif path=='/opportunities' %}
+<p>Personal research and sales leads. No messages are sent.</p>
+{% if target %}<section id="plan" class="notice"><h2>{{ link(target) }}</h2>
+{% if target.id in tasks %}<a href="#task-{{ target.id }}">Edit existing follow-up</a>{% else %}{{ plan(target,{}) }}{% endif %}</section>
+{% else %}<form method="get"><label>Choose an event to plan a check<select name="id">{% for e in events %}<option value="{{ e.id }}">{{ e.label }}</option>{% endfor %}</select></label><button>Plan follow-up</button></form>{% endif %}
+{% for t in queue %}{{ task(t) }}{% else %}<p>No matching follow-ups. Use <a href="/desk">the desk</a> or open an event to add one.</p>{% endfor %}
+{% elif path=='/watch' %}
+<form method="post" action="/decision"><div class="grid"><label>Watch<select name="mode"><option value="term">Subject or keyword</option><option value="organization">Organization</option><option value="place">Place</option><option value="distributor">Distributor</option></select></label>
+<label>Name or phrase<input name="value" required maxlength="120"></label></div><button name="action" value="watch" class="primary">Follow</button></form>
+<p class="muted">Matches use local fields and source text. Confirm ambiguous names before acting.</p>
+{% for wid,w in watches.items() %}<form class="row" method="post" action="/decision"><input name="watch_id" type="hidden" value="{{ wid }}"><button name="action" value="{{ 'unwatch' if w.active else 'reinstate' }}">{{ 'Unfollow' if w.active else 'Restore' }}</button>{{ w.mode }} · {{ index[w.value].label if w.mode=='event' else w.value }}</form>{% endfor %}
+<h2>Matches</h2>{% for e in watched %}{{ card(e) }}{% else %}<p>No matching reports yet.</p>{% endfor %}
+{% elif path=='/week' %}
+<p>{{ start }} – {{ end }} · Central time. New observations can describe older events. Reviews reflect current evidence.</p>
+<div class="row"><a href="/week.txt?start={{ start }}&amp;end={{ end }}">Download private text brief</a><a href="/week?end={{ previous_end }}">Previous seven days</a><a href="/week">Latest</a></div>
+<h2>Documented footprint</h2>
+<p>By event date · {{ covered[1] }} archived edition days in this period. <a href="/footprint?start={{ start }}&amp;end={{ end }}">Compare evidence</a></p>
+{% for name,buckets in movement[1].items() %}<p>{{ name }} · {{ buckets[1]|length }}{% for records in buckets[1].values() %} · {{ link(records[0]) }}{% endfor %}</p>{% endfor %}
+<h2>Decisions still open today</h2>{% for t in pending %}{{ task(t) }}{% else %}<p>No pending follow-ups.</p>{% endfor %}
+{% for e in deadlines %}<p>{{ e.deadline }} · {{ link(e) }}</p>{% endfor %}
+<h2>Changes by event</h2>{% for e in week %}{{ card(e,'week') }}{% else %}<p>No changes observed for this period.</p>{% endfor %}
+<h2>Current watchlist outside this period</h2>{% for e in watched if e not in week %}<p>{{ link(e) }} · {{ e.matches|join(' · ') }}</p>{% else %}<p>No additional matches.</p>{% endfor %}
+{% endif %}{% endif %}{% endif %}
+</main></html>

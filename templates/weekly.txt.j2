@@ -1,0 +1,67 @@
+THE AR BREW · PRIVATE WEEKLY BRIEF
+{{ start }} – {{ end }} · Central observation dates
+{{ summary }}
+Incomplete archive. A newly observed report may describe an older event.
+Current reviews and pending decisions as of {{ today }}.
+
+DOCUMENTED FOOTPRINT · EVENT DATES
+Archived edition days in this period · {{ covered[1] }}. Zero records can reflect incomplete coverage.
+{% for name,buckets in movement[1].items() %}
+{{ name }} · {{ buckets[1]|length }}
+{% for records in buckets[1].values() %}
+{% for item in records %}
+{{ item.occurred }} · {{ item.label }} · {{ item.evidence }}
+{% endfor %}
+{% endfor %}
+{% endfor %}
+
+OPEN FOLLOW-UPS
+{% for t in pending %}
+{{ t.due }} · {{ t.category }} · {{ t.account or t.event.label }}
+{{ t.step }} — {{ t.reason }}
+http://localhost:8788/event?id={{ t.event.id }}
+{% else %}
+No pending checks.
+{% endfor %}
+{% for e in deadlines %}
+Deadline {{ e.deadline }} · {{ e.label }} · {{ e.next_check or 'Verify governing text' }}
+{{ e.official or e.evidence or ('http://localhost:8788/event?id=' ~ e.id) }}
+{% endfor %}
+
+CHANGES BY EVENT
+{% for e in week %}
+{{ e.changed }} · {{ e.week_actions|join(' · ') }}
+{{ e.label }}
+{% if e.published %}Report dated {{ e.published }}
+{% endif %}
+{{ e.kind }} · {{ e.stage }} · {{ e.location or 'Place unconfirmed' }}
+{% if e.occurred %}Event date {{ e.occurred }}
+{% endif %}
+{% if e.question %}Unresolved · {{ e.question }}
+{% endif %}
+{% if e.rule %}{{ e.document or 'Document unknown' }} · {{ e.procedure or 'Procedure unverified' }} · Effective {{ e.effective or 'date unknown' }}
+{% endif %}
+{% if e.distribution %}{{ e.territory_state }} · {{ e.brands or 'Brand unknown' }} · {{ e.distributor or 'Distributor unknown' }} · {{ e.territory or 'Territory unknown' }} · {{ e.channel or 'Channel unknown' }}
+{% endif %}
+{% if e.matches %}Watch · {{ e.matches|join(' · ') }}
+{% endif %}
+{% if e.next_check %}Next check · {{ e.next_check }}
+{% endif %}
+{% if e.official %}Official record · {{ e.official }}
+{% endif %}
+{% if e.evidence %}Review citation · {{ e.evidence }}
+{% endif %}
+{% for name,url in e.links %}{{ name }} · {{ url }}
+{% endfor %}
+http://localhost:8788/event?id={{ e.id }}
+
+{% else %}
+No changes observed.
+{% endfor %}
+OTHER CURRENT WATCH MATCHES
+{% for e in watched if e not in week %}
+{{ e.label }} · {{ e.matches|join(' · ') }}
+http://localhost:8788/event?id={{ e.id }}
+{% else %}
+No additional matches.
+{% endfor %}
