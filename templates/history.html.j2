@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+{% set heading = {'/history':'History','/event':'Research','/saved':'Saved research','/changes':'Since you caught up','/directory':'Brewery directory'}.get(path,'History') %}
+<title>{{ heading }} · The AR Brew</title>
+<style>
+*{box-sizing:border-box} body{margin:0 auto;max-width:900px;padding:1rem 1rem 5rem;background:#fafaf9;color:#182721;font:18px/1.5 system-ui;overflow-wrap:anywhere}
+h1,h2{font-family:Georgia,serif;line-height:1.18}h1{font-size:clamp(1.7rem,5vw,2.35rem)}h2{font-size:1.4rem}
+nav,.row{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1rem}nav{border-bottom:3px double;padding-bottom:.6rem}
+a{color:#12503b;text-underline-offset:4px}nav a,.row a,summary,button{display:inline-flex;align-items:center;min-height:46px}
+button,input,textarea,select{font:inherit;color:inherit;background:white;border:1px solid #53635b;border-radius:6px;padding:.5rem;max-width:100%}
+input,textarea,select{width:100%}button,summary{cursor:pointer;font-weight:600}button.primary{background:#174735;color:white}
+article,details{border-top:1px solid #c3c9c4;padding:.85rem 0}summary{display:list-item;padding:.6rem 0}
+small,.muted{color:#445750;font-size:1rem}p,h2{margin:.5rem 0}label{display:block;font-weight:600;margin:.6rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:0 1rem}
+:focus-visible{outline:3px solid #a03c05;outline-offset:3px}.notice{padding:1rem;background:#e6f0e9;border-left:5px solid #24543e}
+</style></head><body>
+{% macro link(e) %}<a href="/event?id={{ e.id }}">{{ e.label }}</a>{% endmacro %}
+{% macro action(op,label,id='',primary=false) %}<form method="post" action="/research"><input type="hidden" name="id" value="{{ id }}"><button name="action" value="{{ op }}"{% if primary %} class="primary"{% endif %}>{{ label }}</button></form>{% endmacro %}
+<nav><a href="/">The AR Brew</a><a href="/desk">Decision desk</a> · <a href="/sources">Sources</a><a href="/opportunities">Follow-ups</a><a href="/changes">Changes</a><a href="/history">History</a><a href="/directory">Directory</a><a href="/saved">Saved</a></nav>
+<main>
+{% if error %}<h1>Could not complete that request</h1><p>{{ error }}</p><p>Go back to review your entry or open <a href="/history">History</a>.</p>
+{% elif paused %}<h1>History paused</h1><p>Your records are preserved. Run <code>arb history-on</code> to resume.</p>
+{% elif event %}
+<h1>{{ event.label }}</h1>
+<div class="row">
+<form action="/decision" method="post"><input type="hidden" name="id" value="{{ event.id }}"><input type="hidden" name="mode" value="event"><button name="action" value="watch">Follow event</button></form>
+{% if event.organization %}<form action="/decision" method="post"><input type="hidden" name="mode" value="organization"><input type="hidden" name="value" value="{{ event.organization }}"><button name="action" value="watch">Follow {{ event.organization }}</button></form>{% endif %}
+<a href="/opportunities?id={{ event.id }}#plan">Plan follow-up</a>
+</div>
+<p class="muted">{{ event.kind }} · {{ event.stage }}{% if event.organization %} · {{ event.organization }}{% endif %}{% if event.city %} · {{ event.city }}{% endif %}</p>
+{% if event.parent %}<p class="notice">Linked to {{ link(by_id[event.parent]) }}. Review the main event to update the directory.</p>{% endif %}
+<div class="row">{{ action('remove' if event.saved else 'save','Remove from Saved' if event.saved else 'Save research',event.id,true) }}
+{% if resume and resume.id == event.id %}Resume point set{% else %}{{ action('resume','Resume here',event.id) }}{% endif %}</div>
+<form action="/research" method="post"><input type="hidden" name="id" value="{{ event.id }}">
+<label>Private research note<textarea name="note" maxlength="2000" rows="3">{{ event.note }}</textarea></label>
+<button name="action" value="note">Save note and bookmark</button></form>
+{% if family|length > 1 %}<h2>Linked reports</h2>{% for e in family %}<p>{{ link(e) }}</p>{% endfor %}{% endif %}
+<h2>Evidence</h2>
+{% for r in evidence %}<article><strong><a rel="noreferrer" href="{{ r.url }}">{{ r.publisher }}</a></strong>
+{% if r.info %} · {{ r.info.status }}<p>{{ r.info.original or r.info.headline }}</p>
+<p>{{ r.info.excerpt or 'No retained excerpt.' }}</p>
+<small>{{ 'Published ' ~ r.info.published[:10] if r.info.published else 'Publication date unknown' }} · {{ r.info.source }}{% if not r.info.original %} · Original wording unavailable{% endif %}</small>
+{% else %}<p>Related source only. Original text unavailable.</p>{% endif %}
+<small> · Observed {{ (r.observed or r.first_seen)[:10] }}</small></article>{% endfor %}
+<details open><summary>Review or correct this event</summary>
+<p>Only the corrected headline appears on the wire and RSS. Keep private details in your note. Leave uncertain fields blank.</p>
+<form action="/research" method="post">
+<input type="hidden" name="id" value="{{ event.id }}"><input type="hidden" name="version" value="{{ event.updated }}">
+<label>Corrected headline<input name="correction" maxlength="95" value="{{ event.correction }}"></label>
+<label>Link as coverage of another event<select name="parent"><option value="">Independent event</option>
+{% for c in choices %}<option value="{{ c.id }}"{% if c.id == event.parent %} selected{% endif %}>{{ c.label }}</option>{% endfor %}</select></label>
+<div class="grid">
+{% for name,label,options in [('kind','Action',kinds),('stage','Stage',stages)] %}
+<label>{{ label }}<select name="{{ name }}">{% for option in options %}<option{% if option == event[name] %} selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>{% endfor %}
+{% for name,label in [('organization','Organization'),('aliases','Aliases'),('owner','Owner or parent'),('brands','Brands'),('site','Site name or street address'),('city','City'),('county','County'),('jurisdiction','Jurisdiction'),('occurred','Event date'),('effective','Effective date')] %}
+<label>{{ label }}<input name="{{ name }}" value="{{ event[name] }}" maxlength="500"{% if name in ('occurred','effective') %} type="date"{% else %} list="{{ name }}"{% endif %}></label>
+{% if name not in ('occurred','effective') %}<datalist id="{{ name }}">{% for value in by_id.values()|map(attribute=name)|unique if value %}<option value="{{ value }}"></option>{% endfor %}</datalist>{% endif %}
+{% endfor %}</div>
+<p class="muted">Operating requires organization, site, city and a supporting URL. A permit or announcement alone is insufficient.</p>
+<details{% if event.kind=="Rule" or event.document or event.procedure %} open{% endif %}><summary>Regulatory details</summary>
+<p>Choose Rule above. Record only what the governing document supports.</p><div class="grid">
+{% for k,title in [('document','Document number'),('procedure','Procedural step'),('activity','Affected activity'),('exceptions','Exceptions'),('deadline','Deadline'),('official','Official URL')] %}
+<label>{{ title }}<input type="{{ 'date' if k=='deadline' else 'url' if k=='official' else 'text' }}" name="{{ k }}" maxlength="500" value="{{ event[k] }}"></label>{% endfor %}</div></details>
+<details{% if event.kind=="Distribution" or event.distributor %} open{% endif %}><summary>Distribution details</summary>
+<p>Choose Distribution and enter the brands above. Current relationships require Confirmed status and a citation.</p><div class="grid">
+{% for k,title in [('distributor','Distributor'),('territory','Territory'),('channel','Channel'),('starts','Starts'),('ends','Ends')] %}
+<label>{{ title }}<input name="{{ k }}" type="{{ 'date' if k in ('starts','ends') else 'text' }}" maxlength="500" value="{{ event[k] }}"></label>{% endfor %}
+<label>Exclusivity<select name="exclusive"><option value="">Unknown</option>{% for option in ['Exclusive','Non-exclusive'] %}<option{% if option==event.exclusive %} selected{% endif %}>{{ option }}</option>{% endfor %}</select></label></div></details>
+<label>Next verification step<input maxlength="300" name="next_check" value="{{ event.next_check }}"></label>
+<label>Supporting URL<input type="url" name="evidence" maxlength="500" value="{{ event.evidence }}" list="urls"></label>
+<datalist id="urls">{% for r in evidence %}<option value="{{ r.url }}"></option>{% endfor %}</datalist>
+<label>What remains uncertain?<input name="uncertainty" maxlength="500" value="{{ event.uncertainty }}"></label>
+<label>Reason for review<input required name="reason" maxlength="500"></label>
+<button class="primary" name="action" value="review">Save review</button></form></details>
+<h2>Timeline</h2>
+{% if changes|selectattr('prior')|selectattr('event','equalto',event.id)|list %}{{ action('undo','Undo last review',event.id) }}{% endif %}
+{% for c in changes %}<article><strong>{{ c.action }}</strong> · {{ c.at[:16]|replace('T',' ') }} UTC
+<p>{{ c.reason }}</p>{% for k,v in c['values'].items() if v and k not in ('site_id','organization_id') %}<div>{{ k|capitalize }} · {{ v }}</div>{% endfor %}</article>{% endfor %}
+{% else %}
+<h1>{{ heading }}</h1>
+{% if resume %}<p class="notice">Resume · {{ link(resume) }}</p>{% endif %}
+{% if path == '/changes' %}
+<p>Opening this page never clears your place. Review changes oldest first.</p>
+{% for c in changes %}<article>{{ c.action }} · {{ c.at[:10] }}<p>{{ link(by_id[c.event]) }}</p>{{ c.reason }}</article>{% else %}<p>You're caught up.</p>{% endfor %}
+<div class="row">{% if changes %}<form action="/research" method="post"><input type="hidden" name="upto" value="{{ changes[-1].seq }}"><button class="primary" name="action" value="caught">Caught up through these {{ changes|length }} changes</button></form>{% endif %}
+{% if can_undo %}{{ action('back','Undo caught up') }}{% endif %}</div>
+{% if more %}<p>More changes will follow this batch.</p>{% endif %}
+{% else %}
+<form method="get"><label>Find a business, place, headline or note<input name="q" value="{{ q }}" maxlength="120"></label><div class="row"><button>Search</button><a href="{{ path }}">Clear</a></div></form>
+{% if path == '/directory' %}
+<p>Organizations from your records. Unreviewed names need confirmation. Assign an organization from any event in History.</p>
+{% for org in orgs %}<article><h2>{{ org.name }}</h2><p>{{ org.sites|length }} sites · {{ org.openings|length }} distinct sites with reviewed openings</p>
+{% for e in org.events %}<p>{{ link(e) }} · {{ e.stage }}</p>
+<small>{{ [e.site,e.city,e.county]|select|join(' · ') }}{% if e.owner %} · Owner {{ e.owner }}{% endif %}{% if e.brands %} · Brands {{ e.brands }}{% endif %}{% if e.aliases %} · Also {{ e.aliases }}{% endif %}</small>{% endfor %}</article>{% else %}<p>No matching organizations.</p>{% endfor %}
+{% else %}
+<p>{{ total }} records · Newest changes first</p>
+{% for e in events %}<article><strong>{{ link(e) }}</strong><p>{{ e.organization }} {{ e.city }} · {{ e.kind }} · {{ e.stage }}{% if e.saved %} · Saved{% endif %}{% if e.parent %} · Linked coverage{% endif %}</p></article>
+{% else %}<p>No matching records. Open a story from the wire to save or review it.</p>{% endfor %}
+<div class="row">{% if page > 1 %}<a href="?page={{ page-1 }}&amp;q={{ q|urlencode }}">Previous</a>{% endif %}{% if page*30 < total %}<a href="?page={{ page+1 }}&amp;q={{ q|urlencode }}">Next</a>{% endif %}</div>
+{% endif %}{% endif %}{% endif %}
+</main></body></html>
