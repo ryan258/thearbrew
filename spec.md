@@ -16,7 +16,7 @@ Include statewide beer business and culture. National developments need a plausi
 
 ### 2.1 Selection
 
-Use a rolling 14-day publication window. A valid pinned parent wins, otherwise lead with the highest-impact reported story from the past 72 hours or, failing that, the full window. Break ties by recency. With no eligible reported lead and no pin, retain the prior edition and expose the failure. Still commit what the run decided: history, rejected IDs, and the classified stories themselves, held in data/held.json until a later run can publish them, so no item is sent to the model twice. Select up to ten others per column by impact, limiting impact-1 filler to the first three slots. Display newest first. Trim the lowest-ranked item from the fullest column until generated HTML fits 50,000 bytes.
+Use a rolling 45-day publication window. A valid pinned parent wins, otherwise lead with the highest-impact reported story from the past 72 hours or, failing that, the full window. Break ties by recency. With no eligible reported lead and no pin, retain the prior edition and expose the failure. Still commit what the run decided: history, rejected IDs, and the classified stories themselves, held in data/held.json until a later run can publish them, so no item is sent to the model twice. Select up to ten others per column by impact, limiting impact-1 filler to the first three slots. Display newest first. Trim the lowest-ranked item from the fullest column until generated HTML fits 50,000 bytes.
 
 ### 2.2 Coverage
 
@@ -44,7 +44,7 @@ RSS only. Verify a new feed returns items before adding it. Source names must be
 
 ### 6.2 Reader
 
-Ryan owns config/me.yaml, data/feedback.json and data/hidden.json. Less hides an event and its related reports, More expresses interest, Undo removes a vote. Apply source eligibility, suppression, age and hidden rules on every selection and restore. Do not hide the last eligible lead. Retain hidden records within the 14-day window. Keep reader and generated files, backups, journals, local diagnostics and .env outside Git. Disclose that OpenRouter receives new titles and snippets, existing headlines, interests and examples from up to 40 recent votes. Never include the key in diagnostics or backups.
+Ryan owns config/me.yaml, data/feedback.json and data/hidden.json. Less hides an event and its related reports, More expresses interest, Undo removes a vote. Apply source eligibility, suppression, age and hidden rules on every selection and restore. Do not hide the last eligible lead. Retain hidden records within the 45-day window. Keep reader and generated files, backups, journals, local diagnostics and .env outside Git. Disclose that OpenRouter receives new titles and snippets, existing headlines, interests and examples from up to 40 recent votes. Never include the key in diagnostics or backups.
 
 ## 7. Operations
 
@@ -54,7 +54,7 @@ Serialize refresh, render and restore using data/.build.lock. Hold data/.lock on
 
 ### 7.2.1 Local actions
 
-Reader changes rebuild from saved stories, preserving the original fetch time. Render only refreshes derived HTML/RSS under the same locking and size rules. Re-rate deliberately reconsiders the full 14 days including saved stories off-feed. Preserve their headlines and eligible links, retain unanswered saved stories and remove irrelevant ones.
+Reader changes rebuild from saved stories, preserving the original fetch time. Render only refreshes derived HTML/RSS under the same locking and size rules. Re-rate deliberately reconsiders the full 45 days including saved stories off-feed. Preserve their headlines and eligible links, retain unanswered saved stories and remove irrelevant ones.
 
 ### 7.4 Schedule
 
@@ -76,7 +76,7 @@ Use offline fixtures for evidence, partial failures, switched sources, interrupt
 
 ### 10.1 Durable history
 
-Keep the 14-day wire and existing JSON/reader keys. SQLite in data/history.sqlite3 is authoritative for long-lived research, independent of front-page eligibility. Import a copy of the existing edition without fetching or reclassifying. Never invent missing articles from seen IDs or treat an import timestamp as an event date. Keep original story IDs, attribution, URL, published and observed times, retained excerpts, related evidence and revisions. Record dated edition membership and output hashes. Repeated observations must not create duplicate changes. Capture new eligible clusters before column limits, and retain changed feed text at previously observed URLs as evidence for review.
+Keep the 45-day wire and existing JSON/reader keys. SQLite in data/history.sqlite3 is authoritative for long-lived research, independent of front-page eligibility. Import a copy of the existing edition without fetching or reclassifying. Never invent missing articles from seen IDs or treat an import timestamp as an event date. Keep original story IDs, attribution, URL, published and observed times, retained excerpts, related evidence and revisions. Record dated edition membership and output hashes. Repeated observations must not create duplicate changes. Capture new eligible clusters before column limits, and retain changed feed text at previously observed URLs as evidence for review.
 
 ### 10.2 Identities and corrections
 
@@ -90,7 +90,7 @@ Provide searchable history, a brewery and site directory, event detail, saved re
 
 Use the reader lock and file journal for atomic history and edition changes. Include history in named backups, validate before restoring, and keep history intact when using older backups or last-good edition recovery. Allow a named history-only restore even when the backed-up edition has expired. Preserve the current JSON edition and reader files, and regenerate its derived views when available. Provide a dry migration preview, safety copy and reversible way to pause and resume history without deleting research. Keep history and temporary database files outside Git. No paid request for any history action.
 
-Test the SQZBX scenario with fictional fixtures. An announcement, duplicate report, subsequent opening and correction should resolve to one site and one opening after restart. Verify original evidence, reader state, migration counts, repeated imports, save beyond 14 days, cursor boundaries, correction and undo, export/restore and rollback on interrupted writes.
+Test the SQZBX scenario with fictional fixtures. An announcement, duplicate report, subsequent opening and correction should resolve to one site and one opening after restart. Verify original evidence, reader state, migration counts, repeated imports, save beyond 45 days, cursor boundaries, correction and undo, export/restore and rollback on interrupted writes.
 
 ## 11. Phase 4 · Professional decision support
 
