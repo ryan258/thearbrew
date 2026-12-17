@@ -52,7 +52,7 @@ SITE_TITLE = "The AR Brew"
 SITE_URL = (os.environ.get("SITE_URL") or "http://localhost:8788").rstrip("/")  # RSS channel link only
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "templates"
-WINDOW = timedelta(days=14)
+WINDOW = timedelta(days=45)
 LEAD_WINDOW = timedelta(hours=72)
 FETCH_TIMEOUT = 15
 SAME_HOST_PAUSE = 2.5  # seconds between feeds on one host; Google News rate-limits bursts

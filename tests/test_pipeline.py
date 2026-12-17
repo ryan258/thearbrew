@@ -441,9 +441,9 @@ def test_sub_line_stays_with_a_column_story(site):
     assert '<p class="why">Tyson is a large Springdale employer</p>' in (site / "public" / "index.html").read_text()
 
 
-def test_story_ages_out_after_14_days(site):
+def test_story_ages_out_after_45_days(site):
     site.feeds[OUTLET] = rss(("Tyson closes Springdale plant expansion deal", "https://o.test/1", 1),
-                             ("Walmart opens new Bentonville campus", "https://o.test/2", 14 * 24 - 2))
+                             ("Walmart opens new Bentonville campus", "https://o.test/2", 45 * 24 - 2))
     ingest.build(site, NOW)
     site.feeds[OUTLET] = rss(("Tyson closes Springdale plant expansion deal", "https://o.test/1", 1))
     p = ingest.build(site, NOW + timedelta(hours=5))

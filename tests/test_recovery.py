@@ -126,7 +126,7 @@ def test_restore_failure_rolls_back(site):
     reader.add_vote(site, p.top_lead, "more", NOW)
     before = storage.capture(site, storage.MANAGED)
     with pytest.raises(ingest.BuildError):
-        ops.restore(site, saved, True, NOW + timedelta(days=15))
+        ops.restore(site, saved, True, NOW + timedelta(days=46))
     assert storage.capture(site, storage.MANAGED) == before
 
 
@@ -248,7 +248,7 @@ def test_failed_restore_leaves_breweries_alone(site):
     saved = storage.backup(site)
     brewdb.link(site, "polk", "https://later.test/")
     with pytest.raises(Exception):
-        ops.restore(site, saved, True, NOW + timedelta(days=15))
+        ops.restore(site, saved, True, NOW + timedelta(days=46))
     assert len(_links(brewdb, site)) == 2
 
 

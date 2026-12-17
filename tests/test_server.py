@@ -38,7 +38,7 @@ def test_settings_page_renders():
     assert "What the model is told about you" in page
     taps, told = page.split("What the model is told about you")
     assert "Walmart opens new campus" in taps and "Walmart opens new campus" in told
-    assert "Re-rate 14 days" in page and "Charges vary" in page
+    assert "Re-rate 45 days" in page and "Charges vary" in page
     assert "<script" not in page.lower()
 
 

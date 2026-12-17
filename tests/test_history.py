@@ -86,8 +86,8 @@ def test_cursor_and_retention(site):
     assert len(history.view(site, "/changes", {})["changes"]) == 1
     action(site, "back")
     assert len(history.view(site, "/changes", {})["changes"]) == 4
-    site.feeds[OUTLET] = rss(("New edition from a different brewery", "https://o.test/new", -480))
-    ingest.build(site, NOW + timedelta(days=20))
+    site.feeds[OUTLET] = rss(("New edition from a different brewery", "https://o.test/new", -1200))
+    ingest.build(site, NOW + timedelta(days=50))
     assert ID not in (site / "public/index.html").read_text()
     saved = history.view(site, "/saved", {})
     assert saved["events"][0]["id"] == saved["resume"]["id"] == ID

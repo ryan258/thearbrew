@@ -28,39 +28,39 @@
 # --- Google News searches (each item shows its own publisher) ---
 
 - name: "Google News: breweries"
-  url: "https://news.google.com/rss/search?q=arkansas+(brewery+OR+brewing+OR+taproom+OR+brewpub)+when:14d&hl=en-US&gl=US&ceid=US:en"
+  url: "https://news.google.com/rss/search?q=arkansas+(brewery+OR+brewing+OR+taproom+OR+brewpub)+when:45d&hl=en-US&gl=US&ceid=US:en"
   tier: 1
   enabled: true
 
 - name: "Google News: openings and closings"
-  url: "https://news.google.com/rss/search?q=(%22little+rock%22+OR+fayetteville+OR+bentonville+OR+rogers+OR+%22fort+smith%22+OR+%22hot+springs%22+OR+conway+OR+jonesboro)+arkansas+brewery+(opens+OR+closing+OR+closes+OR+sold+OR+expands)+when:14d&hl=en-US&gl=US&ceid=US:en"
+  url: "https://news.google.com/rss/search?q=(%22little+rock%22+OR+fayetteville+OR+bentonville+OR+rogers+OR+%22fort+smith%22+OR+%22hot+springs%22+OR+conway+OR+jonesboro)+arkansas+brewery+(opens+OR+closing+OR+closes+OR+sold+OR+expands)+when:45d&hl=en-US&gl=US&ceid=US:en"
   tier: 1
   enabled: true
 
 - name: "Google News: beer rules"
-  url: "https://news.google.com/rss/search?q=arkansas+(%22alcoholic+beverage+control%22+OR+%22wet+dry%22+OR+%22alcohol+sales%22+OR+%22beer+sales%22+OR+%22beer+permit%22+OR+%22THC+drinks%22)+when:14d&hl=en-US&gl=US&ceid=US:en"
+  url: "https://news.google.com/rss/search?q=arkansas+(%22alcoholic+beverage+control%22+OR+%22wet+dry%22+OR+%22alcohol+sales%22+OR+%22beer+sales%22+OR+%22beer+permit%22+OR+%22THC+drinks%22)+when:45d&hl=en-US&gl=US&ceid=US:en"
   tier: 1
   enabled: true
 
 - name: "Google News: distribution"
-  url: "https://news.google.com/rss/search?q=arkansas+beer+(distributor+OR+distribution+OR+wholesaler)+when:14d&hl=en-US&gl=US&ceid=US:en"
+  url: "https://news.google.com/rss/search?q=arkansas+beer+(distributor+OR+distribution+OR+wholesaler)+when:45d&hl=en-US&gl=US&ceid=US:en"
   tier: 1
   enabled: true
 
 - name: "Google News: festivals and medals"
-  url: "https://news.google.com/rss/search?q=arkansas+(%22beer+festival%22+OR+%22craft+beer%22+OR+%22beer+release%22)+when:14d&hl=en-US&gl=US&ceid=US:en"
+  url: "https://news.google.com/rss/search?q=arkansas+(%22beer+festival%22+OR+%22craft+beer%22+OR+%22beer+release%22)+when:45d&hl=en-US&gl=US&ceid=US:en"
   tier: 1
   enabled: true
 
 - name: "Google News: brewery headlines"
-  url: "https://news.google.com/rss/search?q=arkansas+(intitle:brewing+OR+intitle:brewery+OR+intitle:taproom+OR+intitle:brewpub)+when:14d&hl=en-US&gl=US&ceid=US:en"
+  url: "https://news.google.com/rss/search?q=arkansas+(intitle:brewing+OR+intitle:brewery+OR+intitle:taproom+OR+intitle:brewpub)+when:45d&hl=en-US&gl=US&ceid=US:en"
   tier: 1
   enabled: true
 
 # Breweries whose headlines often skip the word "brewery". Keep the list short and
 # distinctive: names like Bubba's, Foxglove or Fort Smith flood it with unrelated news.
 - name: "Google News: brewery names"
-  url: "https://news.google.com/rss/search?q=(intitle:%22Diamond+Bear%22+OR+intitle:SQZBX+OR+intitle:%22Lost+Forty%22+OR+intitle:%22Moody+Brews%22+OR+intitle:%22Point+Remove%22+OR+intitle:%22Fossil+Cove%22+OR+intitle:Gotahold)+(brewery+OR+brewing+OR+taproom+OR+beer)+arkansas+when:14d&hl=en-US&gl=US&ceid=US:en"
+  url: "https://news.google.com/rss/search?q=(intitle:%22Diamond+Bear%22+OR+intitle:SQZBX+OR+intitle:%22Lost+Forty%22+OR+intitle:%22Moody+Brews%22+OR+intitle:%22Point+Remove%22+OR+intitle:%22Fossil+Cove%22+OR+intitle:Gotahold)+(brewery+OR+brewing+OR+taproom+OR+beer)+arkansas+when:45d&hl=en-US&gl=US&ceid=US:en"
   tier: 1
   enabled: true
 
