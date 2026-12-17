@@ -60,7 +60,7 @@ Open [Changes](http://localhost:8788/changes) to pick up where you left off. **C
 | `arb doctor` | Check configuration, key presence, storage, launch jobs and recovery snapshot. |
 | `arb render` | Regenerate HTML and RSS from a valid saved edition, without fetching or paying. |
 | `arb build` | Fetch enabled feeds. New items may incur OpenRouter charges. |
-| `arb rerate` | Fetch and reconsider the 14-day window including saved off-feed stories. May cost more. |
+| `arb rerate` | Fetch and reconsider the 45-day window including saved off-feed stories. May cost more. |
 | `arb backup` | Save a private local snapshot, including the brewery database. Warns and still saves healthy history and brewery data if the edition is unreadable or missing. |
 | `arb restore` | List backup IDs. Preview or apply as described below. |
 | `arb log` / `arb slog` | Read the scheduled refresh or server log. |
