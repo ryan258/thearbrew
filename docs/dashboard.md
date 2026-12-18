@@ -1,6 +1,6 @@
 # Historical research and source alerts · Phase 6
 
-Open [the research dashboard](http://localhost:8788/dashboard) with `arb dashboard`. It reads the local archive without advancing the reading cursor or fetching reports. The scheduled news refresh stays separate. Use the dashboard for source checks and the [decision desk](decision-desk.md) for tasks, deadlines and watch matches.
+Open [the research dashboard](http://localhost:8788/dashboard) with `arb dashboard`. It reads the local archive without advancing the reading cursor or fetching reports. Research sync and historical backfill stay separate from the scheduled refresh (which runs wire feeds, `ABC filings` and `arb brews` per spec §7.4). Use the dashboard for source checks and the [decision desk](decision-desk.md) for tasks, deadlines and watch matches.
 
 ## Daily review
 

@@ -1,6 +1,6 @@
 # Industry history · Phase 3
 
-[Decision desk](decision-desk.md) · [Sources](research.md) · [Dashboard](dashboard.md) · [Daily commands](../README.md) · [Contract](../spec.md) · [Original roadmap](professional-review.md)
+[Decision desk](decision-desk.md) · [Sources](research.md) · [Dashboard](dashboard.md) · [Daily commands](../README.md) · [Contract](../spec.md) · [Review and roadmap](review-2026-12-18.md) · [Original roadmap](professional-review.md)
 
 ## A short daily review
 
@@ -37,7 +37,7 @@ Use **Follow event** or **Follow organization** to monitor developments. **Plan 
 
 The private data/history.sqlite3 archive contains organization and site identities, events, reports keyed by original URL IDs or source-specific research IDs, timestamped observations, review revisions, edition membership and hashes, bookmarks, notes, resume point and review cursor. News eligibility still uses the existing reader and JSON files. The archive survives expiry, source switches and Less. Search covers headlines, publishers, source evidence, research fields and notes. Earlier feed text may be unavailable.
 
-Fresh builds capture eligible clustered coverage before column trimming. A changed title or excerpt at a known URL is logged as evidence for review. The current headline remains subject to normal carry-over and editorial corrections. The archive does not reconstruct discarded articles from seen hashes. It does not store full article bodies. All review actions work without a model call.
+Fresh builds capture eligible clustered coverage before column trimming, including ABC `Filing` stories from The Board (which start Unreviewed and never count toward directory or footprint totals until a review confirms a stage). A changed title or excerpt at a known URL is logged as evidence for review. The current headline remains subject to normal carry-over and editorial corrections. The archive does not reconstruct discarded articles from seen hashes. It does not store full article bodies. All review actions work without a model call.
 
 SQLite images are loaded in memory and atomically replaced under the existing state lock. The rollback journal includes the database and pause flag. This design favors recovery and simplicity for one reader. Disk writes, temporary space and memory grow with the archive. Do not edit the database from a separate SQLite client.
 

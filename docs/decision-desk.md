@@ -2,7 +2,7 @@
 
 [Operating guide](../README.md) · [Research and corrections](history.md) · [Contract](../spec.md)
 
-Use [Sources](research.md) to check permits and capture official or company evidence. Only promoted leads enter the desk. Private operating figures stay separate.
+Use [Sources](research.md) to check permits and capture official or company evidence. Only promoted inbox leads and wire stories (including ABC `Filing` items from The Board, which enter history Unreviewed and never count toward footprint totals until reviewed) reach the desk. Private operating figures stay separate.
 
 ## A short daily routine
 

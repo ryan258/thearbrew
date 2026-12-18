@@ -2,11 +2,11 @@
 
 **What changed in Arkansas beer?** Run `arb` to open [the local wire](http://localhost:8788/) or `arb map` to see the edition on [an Arkansas map](http://localhost:8788/map). Run `arb status` to check the last refresh. Use `arb doctor` if anything looks wrong.
 
-[Research dashboard and backfill](docs/dashboard.md) · [Sources and measurements](docs/research.md) · [Decision desk guide](docs/decision-desk.md) · [Research guide](docs/history.md) · [Editorial rules](public/about.html) · [Contract](spec.md) · [Review and roadmap](docs/review-2026-12-16.md) · [Original review](docs/professional-review.md) · [Port history](docs/plan.md)
+[Research dashboard and backfill](docs/dashboard.md) · [Sources and measurements](docs/research.md) · [Decision desk guide](docs/decision-desk.md) · [Research guide](docs/history.md) · [Editorial rules](public/about.html) · [Contract](spec.md) · [Review and roadmap](docs/review-2026-12-18.md) · [Prior review](docs/review-2026-12-16.md) · [Original review](docs/professional-review.md) · [Port history](docs/plan.md)
 
 ## Daily use
 
-Use `arb sources` to review [source leads](http://localhost:8788/sources) or capture a public record. Run `arb sync` when you want fresh research, `arb brews` to check for a newer Arkansas ABC monthly brewery permit list (updating the brewery database and the blue permitted-breweries layer on [the map](http://localhost:8788/map)), or `arb backfill --preview` to inspect older ABC links. Run `arb backfill` to stage a batch. Open [the research dashboard](http://localhost:8788/dashboard) with `arb dashboard` for source freshness alerts, county coverage, market trends and pairwise identity review. These imports run separately from the scheduled wire, require curl and use Poppler’s pdftotext for PDFs. See [sources and measurements](docs/research.md) and [historical research and alerts](docs/dashboard.md).
+Use `arb sources` to review [source leads](http://localhost:8788/sources) or capture a public record. Run `arb sync` when you want fresh research, `arb brews` to check for a newer Arkansas ABC monthly brewery permit list (updating the brewery database and the blue permitted-breweries layer on [the map](http://localhost:8788/map)), or `arb backfill --preview` to inspect older ABC links. Run `arb backfill` to stage a batch. Open [the research dashboard](http://localhost:8788/dashboard) with `arb dashboard` for source freshness alerts, county coverage, market trends and pairwise identity review. The scheduled refresh also runs `arb brews` and puts brewery filings (new ABC brewery permit applications and permit-list changes) on The Board with a double-underlined **Filing** label, without model calls. A filing is not an opening. Other imports run separately from the scheduled wire, require curl and use Poppler’s pdftotext for PDFs. See [sources and measurements](docs/research.md) and [historical research and alerts](docs/dashboard.md).
 
 Open [the decision desk](http://localhost:8788/desk) with `arb desk`. Due tasks and regulatory deadlines come first. Follow a development or use **Check tomorrow** to queue a verification without typing. The desk uses local evidence and keeps your watchlist separate from reading preferences. [Weekly brief](http://localhost:8788/week) groups changes for planning and provides a private text download. [See the full workflow](docs/decision-desk.md).
 
@@ -59,8 +59,8 @@ Open [Changes](http://localhost:8788/changes) to pick up where you left off. **C
 | `arb status` | Show edition time, latest attempt, model usage and feed checks. |
 | `arb doctor` | Check configuration, key presence, storage, launch jobs and recovery snapshot. |
 | `arb render` | Regenerate HTML and RSS from a valid saved edition, without fetching or paying. |
-| `arb build` | Fetch enabled feeds. New items may incur OpenRouter charges. |
-| `arb rerate` | Fetch and reconsider the 45-day window including saved off-feed stories. May cost more. |
+| `arb build` | Run the full refresh (daily snapshot, `arb brews`, ABC filings and enabled feeds). New feed items may incur OpenRouter charges. |
+| `arb rerate` | Fetch and reconsider the 45-day window including saved off-feed stories, through the same refresh as the schedule. May cost more. |
 | `arb backup` | Save a private local snapshot, including the brewery database. Warns and still saves healthy history and brewery data if the edition is unreadable or missing. |
 | `arb restore` | List backup IDs. Preview or apply as described below. |
 | `arb log` / `arb slog` | Read the scheduled refresh or server log. |
@@ -73,6 +73,7 @@ Open [Changes](http://localhost:8788/changes) to pick up where you left off. **C
 Use macOS, uv and the pinned Python version. From this directory, install dependencies and the short command once. The symlink command leaves an existing command untouched.
 
 ```sh
+brew install poppler   # pdftotext, for ABC filings and research PDFs
 uv sync --locked
 mkdir -p ~/.local/bin
 ln -s "$PWD/scripts/arb" ~/.local/bin/arb
@@ -84,7 +85,7 @@ For actual refreshes, create a private .env from .env.example only if missing. S
 
 ## Privacy and costs
 
-Refreshes contact enabled publishers and Google News, pausing briefly between feeds on the same host and retrying once on HTTP 429. OpenRouter receives titles, source names, short feed summaries, existing headlines and IDs, and, when present, your interests and up to 40 recent vote examples. Keep private business notes out of interests. The server binds only to 127.0.0.1 and rejects requests whose `Host` header is not `localhost` or `127.0.0.1` on the serving port.
+Refreshes contact enabled publishers, Google News and dfa.arkansas.gov (the ABC filings page, up to six weekly PDFs and the monthly permit list), pausing briefly between feeds on the same host and retrying once on HTTP 429. OpenRouter receives titles, source names, short feed summaries, existing headlines and IDs, and, when present, your interests and up to 40 recent vote examples. Keep private business notes out of interests. The server binds only to 127.0.0.1, rejects requests whose `Host` header is not `localhost` or `127.0.0.1` on the serving port, and forbids framing on every response (`X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'`).
 
 Each classification request handles up to 40 items. At most one retry per item. ARB_MAX_CALLS defaults to 12 per run including retries, with a range of 0–100. Zero or invalid input disables model calls. This limits requests. Dollar cost depends on the model, input and output. Missing usage costs are shown as unavailable. Turning on a source requests a refresh. Scheduled jobs run independently of the browser.
 
@@ -99,6 +100,8 @@ History, desk and dashboard actions run locally. Watches, tasks, backfill logs, 
 | Bad settings or lost reader decisions | `arb restore` lists local snapshots |
 | Missing key or server | `arb doctor`, then check .env and the installed service |
 | Partial or failed refresh | Check Settings or `arb status` for failed sources, model limits and last edition. Retry with `arb build` when appropriate. |
+| Partial · no reported lead | A quiet news day: nothing new to lead with, so the previous page stays up. No action and no failure notification. |
+| ABC filings failing | `arb log` names the skipped list. Check that `pdftotext` is installed (`brew install poppler`) and that dfa.arkansas.gov answers. The rest of the wire still runs. |
 | No eligible lead | Check pins, hidden items, enabled feeds and age. An older edition remains available; classified stories, seen IDs and history from the run are still saved (`data/held.json`) so items are not billed twice. |
 | Notification: Refresh failed | `arb status`, then `arb log`. You get one more notification when it works again. |
 | Notification: Backup failed | `arb log` names the reason, usually a disconnected drive. The refresh itself still ran. |
@@ -136,4 +139,4 @@ done
 
 Change [spec.md](spec.md) before code. Verify a new RSS feed returns useful items before adding it to config/sources.yaml. Order determines source preference. Set pin_top_lead or suppress in config/overrides.yaml. Keep names unique and within 40 characters. Generated files and private reader state are ignored by Git.
 
-The pipeline in scripts/ingest.py uses models.py for validation, reader.py for preferences and locks, storage.py for rollback and snapshots, health.py for refresh diagnostics and ops.py for offline maintenance. scripts/history.py owns the private SQLite event history, revisions and reading position. scripts/desk.py derives the decision views and handles local watches and tasks. scripts/connectors.py reads public source formats. scripts/research.py handles intake, archive versions, comparisons and private imports. scripts/backfill.py stages bounded historical ABC PDFs. scripts/insights.py derives the offline research dashboard, source alerts, county coverage, market trends and pairwise identity review. scripts/brews.py checks the Arkansas ABC monthly permit list for brewery changes and scripts/brewdb.py maintains data/breweries.sqlite3 (with diffable SQL export in data/breweries.sql). scripts/places.py renders the offline Arkansas map view for the current edition and active brewery permits. scripts/server.py serves the local interface. Scheduled, web and command-line builds share one build lock. Test recovery, scripts and research in isolation with `uv run pytest -q tests/test_recovery.py tests/test_scripts.py tests/test_history.py tests/test_desk.py tests/test_research.py tests/test_insights.py tests/test_places.py tests/test_brews.py tests/test_brewdb.py`.
+The pipeline in scripts/ingest.py uses models.py for validation, reader.py for preferences and locks, storage.py for rollback and snapshots, health.py for refresh diagnostics and ops.py for offline maintenance. scripts/history.py owns the private SQLite event history, revisions and reading position. scripts/desk.py derives the decision views and handles local watches and tasks. scripts/connectors.py reads public source formats. scripts/research.py handles intake, archive versions, comparisons and private imports. scripts/backfill.py stages bounded historical ABC PDFs. scripts/insights.py derives the offline research dashboard, source alerts, county coverage, market trends and pairwise identity review. scripts/filings.py turns ABC brewery filings into wire entries. scripts/brews.py checks the Arkansas ABC monthly permit list for brewery changes and scripts/brewdb.py maintains data/breweries.sqlite3 (with diffable SQL export in data/breweries.sql). scripts/places.py renders the offline Arkansas map view for the current edition and active brewery permits. scripts/server.py serves the local interface. Scheduled, web and command-line builds share one build lock. Test recovery, scripts and research in isolation with `uv run pytest -q tests/test_recovery.py tests/test_scripts.py tests/test_history.py tests/test_desk.py tests/test_research.py tests/test_insights.py tests/test_places.py tests/test_brews.py tests/test_brewdb.py tests/test_filings.py`.
