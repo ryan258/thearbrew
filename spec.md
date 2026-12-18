@@ -16,15 +16,19 @@ Include statewide beer business and culture. National developments need a plausi
 
 ### 2.1 Selection
 
-Use a rolling 45-day publication window. A valid pinned parent wins, otherwise lead with the highest-impact reported story from the past 72 hours or, failing that, the full window. Break ties by recency. With no eligible reported lead and no pin, retain the prior edition and expose the failure. Still commit what the run decided: history, rejected IDs, and the classified stories themselves, held in data/held.json until a later run can publish them, so no item is sent to the model twice. Select up to ten others per column by impact, limiting impact-1 filler to the first three slots. Display newest first. Trim the lowest-ranked item from the fullest column until generated HTML fits 50,000 bytes.
+Use a rolling 45-day publication window. A valid pinned parent wins, otherwise lead with the highest-impact reported story from the past 72 hours or, failing that, the full window. Break ties by recency. With no eligible reported lead and no pin, retain the prior edition and record the run as partial with no reported lead. That is a quiet news day, not a failed refresh: it exits with its own code and posts no failure notification. Still commit what the run decided: history, rejected IDs, and the classified stories themselves, held in data/held.json until a later run can publish them, so no item is sent to the model twice. Select up to ten others per column by impact, limiting impact-1 filler to the first three slots. Display newest first. Trim the lowest-ranked item from the fullest column until generated HTML fits 50,000 bytes.
 
 ### 2.2 Coverage
 
 Group reports of one event, preserving existing parents, then preferring feed order and earliest publication. A reported event may replace a proposal. Keep up to three distinct related URLs, primary documents first. Any nonempty publisher label up to 60 characters including AP is valid. Use the publisher in HTML and RSS, retain the discovery feed separately, remove matching aggregator suffixes and omit subscriber-path links.
 
+### 2.3 Filings
+
+A source with `kind: filings` in config/sources.yaml brings Arkansas ABC brewery filings onto The Board without the model. Each refresh reads the six newest ABC weekly application lists (about the 45-day window) and keeps applications whose permit type names a brewery. One application number is one story, however many weekly lists repeat it: it keeps its first listing. Each one shows the business name (never the applicant's personal name), city or county in title case, the application code and permit type. It links to the ABC permit-changes page by application number, with the list's PDF page as its primary-document related link. A list that cannot be parsed is skipped and logged; the source fails only when every list fails. It also compares the two newest saved monthly brewery permit lists (section 15) and adds permits that appeared or are no longer listed. Headlines are fixed templates: "applies for a new ... permit", "applies to move its ... permit", "files a ... permit application (CODE)", "brewery permit appears on the state list", "brewery permit no longer on the state list". They never say opening, closing or sale. New applications, moves and list changes are impact 3; other application codes are impact 1. Status is filing: it never leads and the model never assigns it. Date a weekly application by its list's closing date and a monthly change by when the newer list was saved, because ABC posts monthly lists weeks after the month ends. A failed filings fetch is a failed source like any feed and never stops the wire. Filings enter history as unreviewed events with filing status, like any wire story; they never count toward footprint or directory totals until a review confirms a stage.
+
 ## 3. Reading
 
-Show publication dates in Central time, visible reported/proposed/analysis labels and attribution. Retain distinct underline styles, focus outlines and 44px voting controls. Mark clearly dated past event announcements as past, based on explicit supported date patterns. Do not infer a date when ambiguous. Display edition time independently of last attempt, partial coverage and stale status (more than 24 hours). Unknown health is distinct from successful coverage.
+Show publication dates in Central time, visible reported/proposed/analysis/filing labels and attribution. Retain distinct underline styles, focus outlines and 44px voting controls. Mark clearly dated past event announcements as past, based on explicit supported date patterns. Do not infer a date when ambiguous. Display edition time independently of last attempt, partial coverage and stale status (more than 24 hours). Unknown health is distinct from successful coverage.
 
 ## 4. Editorial evidence
 
@@ -40,7 +44,7 @@ Use timezone-aware dates, HTTP(S) links, stable normalized URL hashes and Pydant
 
 ## 6. Inputs and privacy
 
-RSS only. Verify a new feed returns items before adding it. Source names must be unique, at most 40 characters. File order is rank. Respect enabled flags, skip patterns and config/overrides.yaml pin_top_lead and suppress URLs.
+RSS only, except the filings source in section 2.3. Verify a new feed returns items before adding it. Source names must be unique, at most 40 characters. File order is rank. Respect enabled flags, skip patterns and config/overrides.yaml pin_top_lead and suppress URLs.
 
 ### 6.2 Reader
 
@@ -58,11 +62,11 @@ Reader changes rebuild from saved stories, preserving the original fetch time. R
 
 ### 7.4 Schedule
 
-Local launchd refresh at 06:30, 12:30 and 17:30. Show the last successful edition separately from a running, failed or partial attempt. Provide arb status and arb doctor. A refresh that exits with a failure posts a local macOS notification, as does the first success afterwards. Commands that open a page first check that the server answers and otherwise name the command to start it.
+Local launchd refresh at 06:30, 12:30 and 17:30. Show the last successful edition separately from a running, failed or partial attempt. Provide arb status and arb doctor. Every refresh, scheduled or started by arb build, arb rerate or the web Refresh and Re-rate actions, runs through scripts/refresh.sh: daily snapshot, then arb brews (section 15), then the wire. A brews failure is logged and never stops the wire. Automatic network activity is limited to this refresh: the wire feeds, the filings source and arb brews. A refresh that exits with a failure posts a local macOS notification, as does the first success afterwards. Commands that open a page first check that the server answers and otherwise name the command to start it.
 
 ### 7.5 Server
 
-Loopback only. Refuse any request whose Host is not localhost or 127.0.0.1 on the serving port, before reading state. Validate form origin and size. Provide a missing-edition recovery view, a synthetic read-only sample and a deliberate refresh action. Support Less, More, Undo, settings, source toggles and re-rate. No automatic paid call on first visit.
+Loopback only. Refuse any request whose Host is not localhost or 127.0.0.1 on the serving port, before reading state. Forbid framing on every response (X-Frame-Options DENY and frame-ancestors 'none'). Validate form origin and size. Provide a missing-edition recovery view, a synthetic read-only sample and a deliberate refresh action. Support Less, More, Undo, settings, source toggles and re-rate. No automatic paid call on first visit.
 
 ## 8. Recovery
 
@@ -122,7 +126,7 @@ Verify duplicate and linked coverage, distinct-site counting, uncertain and unda
 
 ### 12.1 Scope and recovery
 
-Keep the scheduled wire unchanged. An explicit arb sync fetches bounded public reports without credentials or model calls. Allow selecting a single source or pausing one independently. Show purpose, official or discovery link, last attempt, last success, counts, parse or transport failures and retained older results. A failed or removed source must leave earlier observations and reviewed events intact. Keep versions by source and record, with observation time, origin, period where known and content digest. No changes from browsing. Use locked private SQLite storage, history pause and existing backup and recovery.
+Apart from the filings source (section 2.3), keep the scheduled wire unchanged. An explicit arb sync fetches bounded public reports without credentials or model calls. Allow selecting a single source or pausing one independently. Show purpose, official or discovery link, last attempt, last success, counts, parse or transport failures and retained older results. A failed or removed source must leave earlier observations and reviewed events intact. Keep versions by source and record, with observation time, origin, period where known and content digest. No changes from browsing. Use locked private SQLite storage, history pause and existing backup and recovery.
 
 ### 12.2 Research inbox
 
@@ -138,13 +142,13 @@ Preview and validate a local aggregate CSV before explicit replacement. Reconcil
 
 ### 12.5 Acceptance
 
-Exercise real-format fixtures, partial failures, replay, correction, independent pause, promotion and restored history, missing periods and private import rollback. Document source limits, short commands and recovery. No new automatic network jobs.
+Exercise real-format fixtures, partial failures, replay, correction, independent pause, promotion and restored history, missing periods and private import rollback. Document source limits, short commands and recovery. No new automatic network jobs beyond section 7.4.
 
 ## 13. Phase 6 · Historical research and alerts
 
 ### 13.1 Historical ABC imports
 
-Offer an explicit, bounded, resumable backfill for both ABC lists. Skip the current report handled by sync. Preview the plan, cap each batch, support a retry of failed documents, and record source links, attempts, outcomes and counts per document. Respect history and connector pauses. Use the original parsers, stage records only, preserve newer versions, review decisions and current sync health. Reject ambiguous or incomplete layouts. Persist completed work per report without holding the archive lock during downloads. No new scheduler or model calls.
+Offer an explicit, bounded, resumable backfill for both ABC lists. Skip the current report handled by sync. Preview the plan, cap each batch, support a retry of failed documents, and record source links, attempts, outcomes and counts per document. Respect history and connector pauses. Use the original parsers, stage records only, preserve newer versions, review decisions and current sync health. Reject ambiguous or incomplete layouts. Persist completed work per report without holding the archive lock during downloads. No new scheduler or model calls; the filings source (section 2.3) reads current lists only.
 
 ### 13.2 Research dashboard
 
@@ -166,16 +170,16 @@ Exercise partial and repeated backfills, recovery, pause, current health and rev
 
 Provide a read-only local page at /map, linked from the wire and opened with arb map. Place the current edition's stories on an inline SVG outline of Arkansas by matching a fixed offline list of Arkansas town names in the headline as displayed (including corrections), or in the retained excerpt when the headline names none. A story naming several towns appears under each. Stories with no match appear under Statewide or unplaced. A match means the town is named, not that a site there is confirmed. Never feed matches into history or footprint counts. Selecting a dot or town name shows that town's stories. No JavaScript, map tiles, geocoding service, network or model calls.
 
-A breweries layer, on by default and hidden with one checkbox, reads the newest data/ar-breweries-YYYY-MM.csv (business fields from the Arkansas ABC monthly permit list). Mark each town holding an active brewery permit, visually distinct from story dots, and list its permitted locations when the town is selected. State the list month and that a permit does not confirm a brewery is open. Show permits in towns without coordinates as a count, never drop them silently. With no file, show the map without the layer. Never feed permits into history or footprint counts.
+A breweries layer, on by default and hidden with one checkbox, reads the newest data/ar-breweries-YYYY-MM.csv (business fields from the Arkansas ABC monthly permit list). Mark each town holding an active brewery permit, visually distinct from story dots, and list its permitted locations when the town is selected. State the list month and that a permit does not confirm a brewery is open. Show permits in towns without coordinates as a count, never drop them silently. With no file, show the map without the layer. Never feed the permit layer into history or footprint counts; filings reach history only through the wire (section 2.3).
 
 Brewery details (website, one-line description, open/closed/unclear and the supporting source) come from the optional data/brewery-details.csv, matched by name and city so they carry across monthly permit lists. They are dated web research kept separate from the permit record. Render only HTTP(S) links. A missing file or unmatched brewery shows the permit record alone.
 
 ## 15. Brewery permit check
 
-An explicit arb brews looks for a newer Arkansas ABC monthly permit list, saves its active brewery permits as data/ar-breweries-YYYY-MM.csv (business fields only, never owner names or phone numbers) and reports permits that are new, gone or changed against the previous saved month, matched by permit number. With no newer list it repeats the latest comparison and changes nothing. Reject an unrecognized layout or a list that lost more than half its brewery permits, leaving saved files untouched. No schedule, model calls, history writes or footprint counts. A permit appearing or disappearing does not confirm an opening or closure.
+arb brews looks for a newer Arkansas ABC monthly permit list, saves its active brewery permits as data/ar-breweries-YYYY-MM.csv (business fields only, never owner names or phone numbers) and reports permits that are new, gone or changed against the previous saved month, matched by permit number. With no newer list it repeats the latest comparison and changes nothing. Reject an unrecognized layout or a list that lost more than half its brewery permits, leaving saved files untouched. The scheduled refresh also runs it (section 7.4). No model calls, history writes or footprint counts. A permit appearing or disappearing does not confirm an opening or closure.
 
 ## 16. Brewery database
 
-data/breweries.sqlite3 is the maintained record of Arkansas breweries: one row per permit number with the latest permit fields, whether it is in the newest list, and dated research (description, open/closed/unclear, source), plus any number of links per brewery (website, Facebook, Instagram, X, TikTok, YouTube, Untappd, other) with how each was found. The monthly CSVs remain the raw state snapshots. arb brews syncs the database from the newest one without touching research or links, seeds research once from data/brewery-details.csv when present, and marks dropped permits inactive instead of deleting them. arb brews link <name> <url> records a link by hand and refuses an ambiguous name. Accept HTTP(S) links only. Every write also exports the database as diffable SQL text in data/breweries.sql, and a missing database is rebuilt from that file. The map reads active breweries and their links from the database, read-only, and replaces the CSV reading described in section 14.
+data/breweries.sqlite3 is the maintained record of Arkansas breweries: one row per permit number with the latest permit fields, whether it is in the newest list, and dated research (description, open/closed/unclear, source), plus any number of links per brewery (website, Facebook, Instagram, X, TikTok, YouTube, Untappd, other) with how each was found. The monthly CSVs remain the raw state snapshots. arb brews syncs the database from the newest one when it saves a new list or the database is missing, without touching research or links, seeds research once from data/brewery-details.csv when present, and marks dropped permits inactive instead of deleting them. arb brews link <name> <url> records a link by hand and refuses an ambiguous name. Accept HTTP(S) links only. Every write also exports the database as diffable SQL text in data/breweries.sql, and a missing database is rebuilt from that file. The map reads active breweries and their links from the database, read-only, and replaces the CSV reading described in section 14.
 
 Named backups include a consistent snapshot of the brewery database when it exists. A named restore validates it in preview and replaces it only after the rest of the restore has succeeded. Older snapshots, last-good recovery and history-only restores leave the current brewery database untouched. The safety copy taken before a restore includes it.
