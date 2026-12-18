@@ -91,20 +91,30 @@ def run(root):
     return report(saved())
 
 
-if __name__ == "__main__":
-    root = Path(__file__).resolve().parents[1]
-    args = sys.argv[1:]
+def main(root, args):
+    quiet = args[:1] == ["--quiet"]  # the scheduled refresh: speak only when there is news
+    args = args[1:] if quiet else args
     if args and (args[0] != "link" or len(args) != 3):
         sys.exit("usage: arb brews | arb brews link <name> <url>")
     try:
         if args:
             print(brewdb.link(root, args[1], args[2]))
         else:
+            lists = lambda: sorted((root / "data").glob("ar-breweries-????-??.csv"))
+            before = lists()
             try:
-                print(run(root))
+                text = run(root)
+                if not (quiet and text.startswith("No newer list")):
+                    print(text)
             finally:
-                brewdb.sync(root)
+                # ponytail: resync only on a new list, so the scheduled check doesn't rewrite the tracked database
+                if lists() != before or not (root / "data" / "breweries.sqlite3").exists():
+                    brewdb.sync(root)
     except (subprocess.SubprocessError, zipfile.BadZipFile):
         sys.exit("Couldn't get the list from dfa.arkansas.gov. Nothing changed; try again later.")
     except ValueError as exc:
         sys.exit(f"{exc}\nNothing changed.")
+
+
+if __name__ == "__main__":
+    main(Path(__file__).resolve().parents[1], sys.argv[1:])

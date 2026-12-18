@@ -9,7 +9,6 @@ form posts into changes to config/me.yaml and data/. Binds 127.0.0.1 only.
 import html
 import logging
 import subprocess
-import sys
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -75,10 +74,11 @@ class Server(ThreadingHTTPServer):
         return self.proc is not None and self.proc.poll() is None
 
     def start_build(self, rerate: bool) -> bool:
-        """Start ingest.py in the background. False when one is already running."""
+        """Start a refresh in the background, through refresh.sh like the schedule (spec 7.4):
+        its PATH finds pdftotext, and it takes the daily snapshot. False when one is already running."""
         if self.running():
             return False
-        args = [sys.executable, str(Path(__file__).with_name("ingest.py"))] + (["--rerate"] if rerate else [])
+        args = ["/bin/zsh", str(Path(__file__).with_name("refresh.sh"))] + (["--rerate"] if rerate else [])
         self.proc = subprocess.Popen(args, cwd=self.root)
         return True
 
@@ -196,6 +196,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "same-origin")
+        self.send_header("X-Frame-Options", "DENY")  # no clickjacking onto paid or destructive buttons
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
         for k, v in headers.items():
             self.send_header(k, v)
         self.end_headers()

@@ -78,3 +78,12 @@ def test_suspicious_list_is_rejected(check, bad):
     with pytest.raises(ValueError):
         check("202611", bad)
     assert sorted(p.name for p in check.data.iterdir()) == ["ar-breweries-2026-10.csv"]
+
+
+def test_quiet_check_prints_nothing_without_a_newer_list(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(brews, "run", lambda root: "No newer list from ABC yet (latest is October 2026).\n…")
+    monkeypatch.setattr(brews.brewdb, "sync", lambda root: None)
+    brews.main(tmp_path, ["--quiet"])
+    assert capsys.readouterr().out == ""
+    brews.main(tmp_path, [])
+    assert "No newer list" in capsys.readouterr().out

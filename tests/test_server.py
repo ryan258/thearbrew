@@ -216,3 +216,18 @@ def test_foreign_host_refused(app, host):
 
 def test_localhost_host_allowed(app):
     assert app.get("/", headers={"Host": f"localhost:{app.srv.server_address[1]}"}).status_code == 200
+
+
+def test_web_builds_run_the_full_refresh(app, monkeypatch):
+    started = []
+    monkeypatch.setattr(server.subprocess, "Popen", lambda args, **kw: started.append(args) or type("P", (), {"poll": lambda s: 0})())
+    srv = server.Server.__new__(server.Server)
+    srv.root, srv.proc = app.root, None
+    assert srv.start_build(True)
+    assert started[0][-2:] == [str(server.Path(server.__file__).with_name("refresh.sh")), "--rerate"]
+
+
+def test_pages_cannot_be_framed(app):
+    r = app.get("/settings")
+    assert r.headers["x-frame-options"] == "DENY"
+    assert "frame-ancestors 'none'" in r.headers["content-security-policy"]

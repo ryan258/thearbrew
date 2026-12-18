@@ -7,7 +7,7 @@ data/.build.lock
 .DS_Store
 *.broken
 *.tmp
-# Private reader and generated state (14-day edition)
+# Private reader and generated state (45-day edition)
 data/hidden.json
 config/me.yaml
 data/feedback.json
@@ -26,3 +26,4 @@ public/feed.xml
 # Local industry history and migration controls
 data/history.sqlite3*
 data/.history-paused
+data/breweries.sql

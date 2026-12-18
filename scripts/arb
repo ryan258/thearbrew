@@ -28,7 +28,7 @@ case "${1:-open}" in
   serve) uv run "${envargs[@]}" scripts/server.py ;;
   open)    show "" ;;
   build)   scripts/refresh.sh ;;                                   # full build, same as the schedule
-  rerate)  uv run "${envargs[@]}" scripts/ingest.py --rerate ;;    # costs a full model run
+  rerate)  scripts/refresh.sh --rerate ;;                          # costs a full model run
   render)  uv run scripts/ingest.py --render ;;                    # template work: no fetch, no model
   test)    uv run pytest -q ;;
   log)     tail -n 30 ~/Library/Logs/thearbrew.log ;;

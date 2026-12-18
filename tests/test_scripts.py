@@ -46,6 +46,7 @@ def test_quiet_when_the_refresh_works(box):
     r, calls = box.run("scripts/refresh.sh")
     assert r.returncode == 0 and "osascript" not in calls
     assert calls.index("auto-backup") < calls.index("ingest.py")
+    assert calls.index("brews.py --quiet") < calls.index("ingest.py")
 
 
 def test_failure_notifies_then_recovery_notifies_once(box):
@@ -76,3 +77,16 @@ def test_arb_does_not_open_a_dead_tab(box, args):
     box.stub("curl", "exit 7")
     r, calls = box.run("scripts/arb", *args)
     assert r.returncode == 1 and "arb restart" in r.stderr and "open " not in calls
+
+
+def test_rerate_goes_through_the_refresh(box):
+    r, calls = box.run("scripts/arb", "rerate")
+    assert r.returncode == 0 and "auto-backup" in calls and "ingest.py --rerate" in calls
+
+
+def test_quiet_news_day_is_not_a_failure(box):
+    box.stub("uv", fail_on("ingest.py"))
+    box.run("scripts/refresh.sh")  # a real failure first, so the marker exists
+    box.stub("uv", 'case "$*" in *ingest.py*) exit 3;; esac')
+    r, calls = box.run("scripts/refresh.sh")
+    assert r.returncode == 0 and "Refresh failed" not in calls and "working again" in calls
