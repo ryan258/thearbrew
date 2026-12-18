@@ -126,12 +126,20 @@ def applications(text, url):
             continue
         a, b, c, d = [header.index(k) for k in ("BUSINESS NAME", "BUSINESS ADDRESS", "COUNTY", "TYPE OF APPLICATION")]
         starts = [i for i, line in enumerate(lines) if re.match(r"\s*\d+\.", line)]
+        # A long business name wraps onto lines above and below its numbered row, alone in its column.
+        alone = lambda v: v[a:b].strip() and not (v[:a].strip() or v[b:].strip())
         for i, end in zip(starts, starts[1:] + [len(lines)]):
             line = lines[i]
             number = re.search(r"([A-Z]+)\s*\((\d+)\)", line[d-2:])
             if not number:
                 raise ValueError("Missing application number")
-            name, county = line[a:b].strip(), line[c:d].strip()
+            top, bottom = i, i + 1
+            while top > 0 and alone(lines[top - 1]):
+                top -= 1
+            while bottom < end and alone(lines[bottom]):
+                bottom += 1
+            name = " ".join(p for v in lines[top:bottom] if (p := v[a:b].strip()))
+            county = line[c:d].strip()
             category = " ".join(v[d:].strip() for v in lines[i+1:end] if v[d:].strip())
             address = "\n".join(v[b:c].strip() for v in lines[i+1:end])
             city = re.search(r"([^,\n]+),\s*AR\s+\d{5}", address)

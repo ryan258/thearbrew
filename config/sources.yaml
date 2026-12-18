@@ -1,6 +1,14 @@
 # Feeds in rank order: when two sources cover one story in the same run,
 # the one listed higher becomes the parent. Local direct feeds precede searches, followed by trade feeds.
 
+# --- Primary records (spec.md section 2.3; built without the model) ---
+
+- name: ABC filings
+  url: https://www.dfa.arkansas.gov/office/alcohol-beverage-control/permit-changes/
+  kind: filings
+  tier: 1
+  enabled: true
+
 # --- Arkansas outlets (general feeds; the model keeps the beer items) ---
 
 - name: Arkansas Times

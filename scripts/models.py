@@ -13,7 +13,7 @@ from pydantic import (
 )
 
 ColumnId = Literal["board", "rules", "on_tap"]
-LinkStatus = Literal["reported", "proposed", "analysis"]
+LinkStatus = Literal["reported", "proposed", "analysis", "filing"]  # filing: ABC records only (spec 2.3)
 
 BANNED_WORDS = frozenset(
     {"horrified", "plunging", "shocking", "slams", "blasts", "chaos", "skyrockets"}

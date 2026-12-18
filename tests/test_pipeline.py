@@ -808,3 +808,14 @@ def test_source_failing_three_runs_is_named_until_it_recovers(site):
     assert "Failing 3+ runs: City Hall" in summary(2)
     site.feeds[CITY] = rss(LEAD)
     assert "Failing" not in summary(3)
+
+
+def test_quiet_news_day_is_partial_and_exits_3(site, monkeypatch):
+    site.feeds[OUTLET] = rss((GARAGE, "https://o.test/1", 1))
+    site.model.rules[GARAGE] = {"status": "proposed"}
+    with pytest.raises(ingest.NoLead):
+        ingest.build(site, NOW)
+    report = json.loads((site / "data/health.json").read_text())
+    assert report["state"] == "partial" and "no reported lead" in report["error"]
+    monkeypatch.setattr(ingest, "build", lambda **kw: (_ for _ in ()).throw(ingest.NoLead("no reported story")))
+    assert ingest.main([]) == 3

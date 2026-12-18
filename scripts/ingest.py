@@ -26,6 +26,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from xml.etree import ElementTree as ET
 from zoneinfo import ZoneInfo
 
+import filings
 import health
 import history
 import storage
@@ -76,6 +77,11 @@ class BuildError(Exception):
     """The build writes nothing and exits non-zero; the last page stays up."""
 
 
+class NoLead(BuildError):
+    """No reported story to lead with: a quiet news day. The run kept the prior page and saved
+    what it paid for, so it is partial, not failed (spec 2.1). main() exits 3."""
+
+
 @dataclass
 class Raw:
     """One feed entry before classification."""
@@ -89,6 +95,8 @@ class Raw:
     rank: int  # position in sources.yaml; lower wins a same-run cluster
     default_status: str | None
     outlet: str | None = None  # publisher, when the feed is an aggregator
+    impact: int | None = None  # set only for ABC filings, which skip the model (spec 2.3)
+    related: tuple = ()  # RelatedLinks a filing carries from the start: its primary document
 
 
 # --- URLs -----------------------------------------------------------------
@@ -164,7 +172,7 @@ def is_skipped(title: str, patterns: list[re.Pattern]) -> bool:
     return any(p.search(title) for p in patterns)
 
 
-def fetch_all(sources: list[dict], now: datetime) -> list[Raw]:
+def fetch_all(sources: list[dict], now: datetime, root: Path = ROOT) -> list[Raw]:
     """Every entry from every enabled source. A failed source is skipped."""
     items, tried, ok, hosts = [], 0, 0, set()
     skips = skip_patterns(sources)
@@ -182,10 +190,14 @@ def fetch_all(sources: list[dict], now: datetime) -> list[Raw]:
             time.sleep(SAME_HOST_PAUSE)
         hosts.add(host)
         try:
-            feed = feedparser.parse(fetch_politely(src["url"]))
-            if feed.bozo and not feed.entries:
-                raise ValueError(f"not a feed: {feed.get('bozo_exception')}")
-            entries = feed.entries
+            filed = src.get("kind") == "filings"
+            if filed:
+                entries = filings.fetch(root)
+            else:
+                feed = feedparser.parse(fetch_politely(src["url"]))
+                if feed.bozo and not feed.entries:
+                    raise ValueError(f"not a feed: {feed.get('bozo_exception')}")
+                entries = feed.entries
         except Exception as e:
             result["error"] = type(e).__name__
             log.warning("source failed: %s: %s", src["name"], result["error"])
@@ -216,6 +228,9 @@ def fetch_all(sources: list[dict], now: datetime) -> list[Raw]:
                         rank=rank,
                         default_status=src.get("default_status"),
                         outlet=outlet,
+                        impact=e["impact"] if filed else None,
+                        related=(RelatedLink(label="ABC list", url=e["document"], is_primary_source=True),)
+                        if filed and e.get("document") else (),
                     )
                 )
             except (AttributeError, IndexError, TypeError, ValueError, OverflowError):
@@ -339,7 +354,7 @@ CLASSIFY_SCHEMA = {
                     "personal": {"type": "boolean"},
                     "relevant": {"type": "boolean"},
                     "column": {"type": "string", "enum": list(get_args(ColumnId))},
-                    "status": {"type": "string", "enum": list(get_args(LinkStatus))},
+                    "status": {"type": "string", "enum": [s for s in get_args(LinkStatus) if s != "filing"]},
                     "impact": {"type": "integer", "minimum": 1, "maximum": 5},
                     "cluster_with": _NULLABLE,
                     "headline": _NULLABLE,
@@ -475,6 +490,7 @@ def build_item(raw: Raw, c: Classification) -> TopLead:
         status=raw.default_status or c.status,
         impact=c.impact,
         why_it_matters=why,
+        related_links=list(raw.related),
     )
 
 
@@ -588,7 +604,7 @@ def pick_lead(stories: list[TopLead], pin_id: str | None, now: datetime) -> TopL
     reported = [s for s in stories if s.status == "reported"]
     pool = [s for s in reported if s.published_at >= now - LEAD_WINDOW] or reported
     if not pool:
-        raise BuildError("no reported story to lead with")
+        raise NoLead("no reported story to lead with")
     return max(pool, key=lambda s: (s.impact, s.published_at))
 
 
@@ -798,6 +814,9 @@ def build(root: Path = ROOT, now: datetime | None = None, rerate: bool = False) 
         token = health.current.set(report)
         try:
             payload = _build(root, now, rerate)
+        except NoLead:
+            report.update(state="partial", error="no reported lead · kept the previous page")
+            raise
         except Exception as exc:
             report.update(state="failed", error=str(exc) if isinstance(exc, BuildError) else type(exc).__name__)
             raise
@@ -859,7 +878,7 @@ def _build(root: Path, now: datetime, rerate: bool) -> FrontpagePayload:
 
     fresh: dict[str, Raw] = {}
     observed = {}
-    for r in fetch_all(sources, now):
+    for r in fetch_all(sources, now, root):
         if r.id in seen and r.id not in suppressed and r.published_at >= cutoff:
             observed.setdefault(r.id, r)
         if r.published_at >= cutoff and r.id not in seen | suppressed:
@@ -867,6 +886,8 @@ def _build(root: Path, now: datetime, rerate: bool) -> FrontpagePayload:
     if rerate:  # saved stories are asked about again, whether or not their feed still lists them
         by_name = {s["name"][:40]: (rank, s.get("default_status")) for rank, s in enumerate(sources)}
         for s in saved:
+            if s.status == "filing":
+                continue  # nothing for the model to rate; carried below
             rank, default_status = by_name[s.source_name]
             fresh[s.id] = (
                 replace(fresh[s.id], title=s.headline)
@@ -877,7 +898,15 @@ def _build(root: Path, now: datetime, rerate: bool) -> FrontpagePayload:
 
     existing = [{"id": s.id, "headline": s.headline} for s in carried]
     existing += [{"id": i, "headline": hidden[i]["story"].get("headline", "")} for i in sorted(less_ids)]
-    built, rejected = classify_and_build(list(fresh.values()), existing, profile)
+    built, rejected = classify_and_build([r for r in fresh.values() if not r.impact], existing, profile)
+    for r in fresh.values():
+        if r.impact:
+            fixed = Classification(id=r.id, relevant=True, column="board", status="filing", impact=r.impact)
+            try:
+                built[r.id] = (build_item(r, fixed), None)
+            except ValueError as exc:
+                log.warning("filing dropped: %s: %s", r.id, exc)
+                rejected.add(r.id)
     for i in [i for i, (_, target) in built.items() if target in less_ids]:
         del built[i]  # other coverage of an event the reader hid
         rejected.add(i)
@@ -1010,6 +1039,9 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     try:
         rerender() if args.render else build(rerate=args.rerate)
+    except NoLead:
+        log.warning("No reported story to lead with · kept the previous page")
+        return 3
     except (BuildError, ValueError, OSError, yaml.YAMLError, re.error, KeyError, TypeError) as e:
         log.error("Build failed · %s · run arb doctor", str(e) if isinstance(e, BuildError) else type(e).__name__)
         return 1
